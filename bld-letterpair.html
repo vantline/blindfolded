@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>レターペア暗記カードアプリ (テキスト表示切替機能付き)</title>
+    
+    <style>
+        /* 色の定義 */
+        :root {
+            --color-bg: #121212; /* 濃い黒（背景） */
+            --color-text: #ffffff; /* 白（文字） */
+            --color-primary: #ff9800; /* オレンジ（カード・ボタンの基調色） */
+            --color-secondary: #f57c00; /* 濃いオレンジ（ホバー色） */
+            --color-card-back: #ffb74d; /* 薄いオレンジ（カード裏面） */
+            --color-star: #ffd54f; /* チェック（星型）のアクティブ色 */
+        }
+        
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--color-bg);
+            color: var(--color-text);
+        }
+
+        h1 {
+            color: var(--color-text);
+            margin-top: 20px;
+            margin-bottom: 15px;
+        }
+
+        /* === コントロール（選択・フィルタ）エリア === */
+        #filter-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .select-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        #group-select {
+            padding: 8px 16px;
+            font-size: 1em;
+            background-color: #222;
+            color: var(--color-text);
+            border: 1px solid var(--color-primary);
+            border-radius: 6px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        #review-mode-button {
+            padding: 8px 16px;
+            font-size: 0.95em;
+            cursor: pointer;
+            color: var(--color-text);
+            border: 1px solid #555;
+            background-color: transparent;
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+
+        #review-mode-button.active {
+            background-color: #d32f2f !important;
+            border-color: #d32f2f !important;
+            color: #fff !important;
+        }
+
+        /* ★ テキスト表示/非表示スイッチのスタイル */
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95em;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .toggle-container input {
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+            accent-color: var(--color-primary);
+        }
+
+        /* === カード表示エリア === */
+        #flashcard-container {
+            width: 340px;
+            height: 340px;
+            perspective: 1000px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.5); 
+            border-radius: 12px;
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+            border-radius: 12px;
+            font-size: 1.3em;
+            line-height: 1.4;
+            border: 3px solid var(--color-primary); 
+            transition: border-color 0.6s; 
+        }
+
+        .card-front {
+            background-color: var(--color-primary); 
+            font-size: 3.6em;
+            font-weight: bold;
+            color: var(--color-bg); 
+        }
+        
+        .card-back {
+            background-color: var(--color-card-back); 
+            color: var(--color-bg);
+            transform: rotateY(180deg);
+            font-weight: bold;
+            flex-direction: column; 
+            gap: 15px; 
+        }
+
+        .card-back img {
+            max-width: 100%;
+            max-height: 200px; /* テキストが消えたときに画像を少し大きめに表示できるよう調整 */
+            object-fit: contain; 
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        /* ★ テキストが非表示のときのクラス */
+        .card-text.hidden {
+            display: none !important;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+        
+        .card.flipped .card-face {
+            border-color: var(--color-card-back); 
+        }
+
+        .star-button {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.15);
+            border: none;
+            color: #ccc;
+            font-size: 1.6em;
+            cursor: pointer;
+            z-index: 10; 
+            transition: color 0.2s, transform 0.2s;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .star-button:hover {
+            transform: scale(1.1);
+        }
+
+        .star-button.checked {
+            color: var(--color-star);
+            text-shadow: 0 0 8px rgba(255, 213, 79, 0.6);
+        }
+
+        .card.flipped .star-button {
+            transform: rotateY(180deg);
+            right: auto;
+            left: 15px;
+        }
+
+        /* === 操作ボタンエリア === */
+        #controls {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .nav-button, #random-button {
+            padding: 10px 20px;
+            font-size: 1em;
+            cursor: pointer;
+            color: var(--color-text);
+            border: 1px solid var(--color-primary);
+            background-color: transparent;
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+
+        .nav-button:hover, #random-button:hover {
+            background-color: var(--color-secondary);
+            border-color: var(--color-secondary);
+        }
+        
+        .random-active {
+            background-color: var(--color-primary) !important;
+            color: var(--color-bg) !important;
+        }
+
+        /* === ステータス表示 === */
+        #status {
+            font-size: 0.9em;
+            color: #aaa;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    
+    <h1>レターペア暗記カード</h1>
+
+    <!-- グループ選択＆各種切り替えエリア -->
+    <div id="filter-container">
+        <div class="select-row">
+            <label for="group-select">グループ：</label>
+            <select id="group-select">
+                <option value="すべて">すべて</option>
+                <option value="あ行">あ行</option>
+                <option value="か行">か行</option>
+                <option value="さ行">さ行</option>
+                <option value="た行">た行</option>
+                <option value="ま行">ま行</option>
+                <option value="ら行">ら行</option>
+            </select>
+            
+            <button id="review-mode-button">★ のみ</button>
+
+            <!-- ★答えのテキスト表示/非表示スイッチの追加（デフォルトはON） -->
+            <label class="toggle-container">
+                <input type="checkbox" id="toggle-text">
+                <span>テキスト表示</span>
+            </label>
+        </div>
+    </div>
+
+    <div id="flashcard-container"></div>
+
+    <div id="controls">
+        <button id="prev-button" class="nav-button">前のカードへ</button>
+        <button id="next-button" class="nav-button">次のカードへ</button>
+    </div>
+
+    <button id="random-button">ランダムに表示</button>
+
+    <div id="status"></div>
+
+    <script>
+        const flashcards = [
+            { id: "lp_001", group: "あ行", question: "あい", answer: "アイス", image: "./images/あい.webp" },
+            { id: "lp_002", group: "あ行", question: "あう", answer: "アウトレット", image: "./images/あう.webp" },
+            { id: "lp_003", group: "あ行", question: "あえ", answer: "亜鉛", image: "./images/あえ.webp" },
+            { id: "lp_004", group: "あ行", question: "あか", answer: "赤ちゃん", image: "./images/あか.webp" },
+            { id: "lp_005", group: "あ行", question: "あき", answer: "AKIRA", image: "./images/あき.webp" },
+            { id: "lp_006", group: "あ行", question: "あく", answer: "悪魔", image: "./images/あく.webp" },
+            { id: "lp_007", group: "あ行", question: "あけ", answer: "曙", image: "./images/あけ.webp" },
+            { id: "lp_008", group: "あ行", question: "あし", answer: "芦田愛菜", image: "./images/あし.webp" },
+            { id: "lp_009", group: "あ行", question: "あす", answer: "アスカ", image: "./images/あす.webp" },
+            { id: "lp_010", group: "あ行", question: "あせ", answer: "汗だく", image: "./images/あせ.webp" },
+            { id: "lp_011", group: "あ行", question: "あた", answer: "アタック25", image: "./images/あた.webp" },
+            { id: "lp_012", group: "あ行", question: "あち", answer: "アチャモ", image: "./images/あち.webp" },
+            { id: "lp_013", group: "あ行", question: "あつ", answer: "あつまれどうぶの森", image: "./images/あつ.webp" },
+            { id: "lp_014", group: "あ行", question: "あて", answer: "アテナ", image: "./images/あて.webp" },
+            { id: "lp_015", group: "あ行", question: "あま", answer: "天海祐希", image: "./images/あま.webp" },
+            { id: "lp_016", group: "あ行", question: "あみ", answer: "あみだくじ", image: "./images/あみ.webp" },
+            { id: "lp_017", group: "あ行", question: "あむ", answer: "アムロ", image: "./images/あむ.webp" },
+            { id: "lp_018", group: "あ行", question: "あめ", answer: "アメーバ", image: "./images/あめ.webp" },
+            { id: "lp_019", group: "あ行", question: "あり", answer: "蟻", image: "./images/あり.webp" },
+            { id: "lp_020", group: "あ行", question: "ある", answer: "アルマジロ", image: "./images/ある.webp" },
+            { id: "lp_021", group: "あ行", question: "あれ", answer: "アレクサ", image: "./images/あれ.webp" },
+            { id: "lp_022", group: "あ行", question: "いあ", answer: "イアン・ソープ", image: "./images/いあ.webp" },
+            { id: "lp_023", group: "あ行", question: "いう", answer: "イウォーク(スターウォーズ)", image: "./images/いう.webp" },
+            { id: "lp_024", group: "あ行", question: "いえ", answer: "イエローカード", image: "./images/いえ.webp" },
+            { id: "lp_025", group: "あ行", question: "いか", answer: "いかりや長介", image: "./images/いか.webp" },
+            { id: "lp_026", group: "あ行", question: "いき", answer: "いきなりステーキ", image: "./images/いき.webp" },
+            { id: "lp_027", group: "あ行", question: "いく", answer: "イクラ", image: "./images/いく.webp" },
+            { id: "lp_028", group: "あ行", question: "いけ", answer: "IKEA", image: "./images/いけ.webp" },
+            { id: "lp_029", group: "あ行", question: "いさ", answer: "ISSA", image: "./images/いさ.webp" },
+            { id: "lp_030", group: "あ行", question: "いし", answer: "イシツブテ", image: "./images/いし.webp" },
+            { id: "lp_031", group: "あ行", question: "いす", answer: "椅子取りゲーム", image: "./images/いす.webp" },
+            { id: "lp_032", group: "あ行", question: "いせ", answer: "伊勢神宮", image: "./images/いせ.webp" },
+            { id: "lp_033", group: "あ行", question: "いた", answer: "板尾係長", image: "./images/いた.webp" },
+            { id: "lp_034", group: "あ行", question: "いち", answer: "(殺し屋)イチ", image: "./images/いち.webp" },
+            { id: "lp_035", group: "あ行", question: "いつ", answer: "五木ひろし", image: "./images/いつ.webp" },
+            { id: "lp_036", group: "あ行", question: "いて", answer: "井手らっきょ", image: "./images/いて.webp" },
+            { id: "lp_037", group: "あ行", question: "いま", answer: "今田耕司", image: "./images/いま.webp" },
+            { id: "lp_038", group: "あ行", question: "いみ", answer: "移民の歌", image: "./images/いみ.webp" },
+            { id: "lp_039", group: "あ行", question: "いむ", answer: "井村屋", image: "./images/いむ.webp" },
+            { id: "lp_040", group: "あ行", question: "いめ", answer: "イメクラ", image: "./images/いめ.webp" },
+            { id: "lp_041", group: "あ行", question: "いら", answer: "イライラ棒", image: "./images/いら.webp" },
+            { id: "lp_042", group: "あ行", question: "いり", answer: "(カラテカ)入江", image: "./images/いり.webp" },
+            { id: "lp_043", group: "あ行", question: "いる", answer: "イルミネーション", image: "./images/いる.webp" },
+            { id: "lp_044", group: "あ行", question: "いれ", answer: "入れ歯", image: "./images/いれ.webp" },
+            { id: "lp_045", group: "あ行", question: "うあ", answer: "ua", image: "./images/うあ.webp" },
+            { id: "lp_046", group: "あ行", question: "うい", answer: "ウイスキー", image: "./images/うい.webp" },
+            { id: "lp_047", group: "あ行", question: "うえ", answer: "上島竜兵", image: "./images/うえ.webp" },
+            { id: "lp_048", group: "あ行", question: "うか", answer: "ウガンダ", image: "./images/うか.webp" },
+            { id: "lp_049", group: "あ行", question: "うき", answer: "浮き輪", image: "./images/うき.webp" },
+            { id: "lp_050", group: "あ行", question: "うく", answer: "ウクレレ", image: "./images/うく.webp" },
+            { id: "lp_051", group: "あ行", question: "うけ", answer: "受付", image: "./images/うけ.webp" },
+            { id: "lp_052", group: "あ行", question: "うさ", answer: "ウサイン・ボルト", image: "./images/うさ.webp" },
+            { id: "lp_053", group: "あ行", question: "うし", answer: "牛久大仏", image: "./images/うし.webp" },
+            { id: "lp_054", group: "あ行", question: "うす", answer: "臼", image: "./images/うす.webp" },
+            { id: "lp_055", group: "あ行", question: "うせ", answer: "右折信号", image: "./images/うせ.webp" },
+            { id: "lp_056", group: "あ行", question: "うた", answer: "うーたん", image: "./images/うた.webp" },
+            { id: "lp_057", group: "あ行", question: "うち", answer: "内村光良", image: "./images/うち.webp" },
+            { id: "lp_058", group: "あ行", question: "うつ", answer: "ウツボ", image: "./images/うつ.webp" },
+            { id: "lp_059", group: "あ行", question: "うて", answer: "腕時計", image: "./images/うて.webp" },
+            { id: "lp_060", group: "あ行", question: "うま", answer: "馬", image: "./images/うま.webp" },
+            { id: "lp_061", group: "あ行", question: "うみ", answer: "海ほたる", image: "./images/うみ.webp" },
+            { id: "lp_062", group: "あ行", question: "うむ", answer: "ウムラウト", image: "./images/うむ.webp" },
+            { id: "lp_063", group: "あ行", question: "うめ", answer: "梅宮辰夫", image: "./images/うめ.webp" },
+            { id: "lp_064", group: "あ行", question: "うら", answer: "占い", image: "./images/うら.webp" },
+            { id: "lp_065", group: "あ行", question: "うり", answer: "ウリ坊", image: "./images/うり.webp" },
+            { id: "lp_066", group: "あ行", question: "うる", answer: "ウルトラマン", image: "./images/うる.webp" },
+            { id: "lp_067", group: "あ行", question: "うれ", answer: "嬉野D", image: "./images/うれ.webp" },
+            { id: "lp_068", group: "あ行", question: "えあ", answer: "エアマックス", image: "./images/えあ.webp" },
+            { id: "lp_069", group: "あ行", question: "えい", answer: "映画館", image: "./images/えい.webp" },
+            { id: "lp_070", group: "あ行", question: "えう", answer: "エウロパ", image: "./images/えう.webp" },
+            { id: "lp_071", group: "あ行", question: "えか", answer: "江頭2:50", image: "./images/えか.webp" },
+            { id: "lp_072", group: "あ行", question: "えき", answer: "駅", image: "./images/えき.webp" },
+            { id: "lp_073", group: "あ行", question: "えく", answer: "エクスカリ棒", image: "./images/えく.webp" },
+            { id: "lp_074", group: "あ行", question: "えけ", answer: "AKB", image: "./images/えけ.webp" },
+            { id: "lp_075", group: "あ行", question: "えさ", answer: "エサ", image: "./images/えさ.webp" },
+            { id: "lp_076", group: "あ行", question: "えし", answer: "壊死ニキ", image: "./images/えし.webp" },
+            { id: "lp_077", group: "あ行", question: "えす", answer: "エスカレータ", image: "./images/えす.webp" },
+            { id: "lp_078", group: "あ行", question: "えせ", answer: "(人口)衛星", image: "./images/えせ.webp" },
+            { id: "lp_079", group: "あ行", question: "えた", answer: "枝豆", image: "./images/えた.webp" },
+            { id: "lp_080", group: "あ行", question: "えち", answer: "越後屋", image: "./images/えち.webp" },
+            { id: "lp_081", group: "あ行", question: "えつ", answer: "エンツォフェラーリ", image: "./images/えつ.webp" },
+            { id: "lp_082", group: "あ行", question: "えて", answer: "エテ吉", image: "./images/えて.webp" },
+            { id: "lp_083", group: "あ行", question: "えま", answer: "絵馬", image: "./images/えま.webp" },
+            { id: "lp_084", group: "あ行", question: "えみ", answer: "エミュレータ", image: "./images/えみ.webp" },
+            { id: "lp_085", group: "あ行", question: "えむ", answer: "エムバペ", image: "./images/えむ.webp" },
+            { id: "lp_086", group: "あ行", question: "えめ", answer: "(ポケモン)エメラルド", image: "./images/えめ.webp" },
+            { id: "lp_087", group: "あ行", question: "えら", answer: "エラシコ", image: "./images/えら.webp" },
+            { id: "lp_088", group: "あ行", question: "えり", answer: "エリマキトカゲ", image: "./images/えり.webp" },
+            { id: "lp_089", group: "あ行", question: "える", answer: "Ｌ(デスノート)", image: "./images/える.webp" },
+            { id: "lp_090", group: "あ行", question: "えれ", answer: "エレベーター", image: "./images/えれ.webp" },
+            { id: "lp_091", group: "か行", question: "かあ", answer: "(お)かあさんといっしょ", image: "./images/かあ.webp" },
+            { id: "lp_092", group: "か行", question: "かい", answer: "カインズ", image: "./images/かい.webp" },
+            { id: "lp_093", group: "か行", question: "かう", answer: "カウボーイ", image: "./images/かう.webp" },
+            { id: "lp_094", group: "か行", question: "かえ", answer: "カエル", image: "./images/かえ.webp" },
+            { id: "lp_095", group: "か行", question: "かき", answer: "かき氷", image: "./images/かき.webp" },
+            { id: "lp_096", group: "か行", question: "かく", answer: "核爆弾", image: "./images/かく.webp" },
+            { id: "lp_097", group: "か行", question: "かけ", answer: "崖", image: "./images/かけ.webp" },
+            { id: "lp_098", group: "か行", question: "かし", answer: "火事", image: "./images/かし.webp" },
+            { id: "lp_099", group: "か行", question: "かす", answer: "カズ", image: "./images/かす.webp" },
+            { id: "lp_100", group: "か行", question: "かせ", answer: "化石", image: "./images/かせ.webp" },
+            { id: "lp_101", group: "か行", question: "かた", answer: "塊魂", image: "./images/かた.webp" },
+            { id: "lp_102", group: "か行", question: "かち", answer: "ガチャピン", image: "./images/かち.webp" },
+            { id: "lp_103", group: "か行", question: "かつ", answer: "カツラ", image: "./images/かつ.webp" },
+            { id: "lp_104", group: "か行", question: "かて", answer: "家電量販店", image: "./images/かて.webp" },
+            { id: "lp_105", group: "か行", question: "かま", answer: "カマキリ", image: "./images/かま.webp" },
+            { id: "lp_106", group: "か行", question: "かみ", answer: "神様", image: "./images/かみ.webp" },
+            { id: "lp_107", group: "か行", question: "かむ", answer: "ガム", image: "./images/かむ.webp" },
+            { id: "lp_108", group: "か行", question: "かめ", answer: "亀仙人", image: "./images/かめ.webp" },
+            { id: "lp_109", group: "か行", question: "かり", answer: "カリメロ", image: "./images/かり.webp" },
+            { id: "lp_110", group: "か行", question: "かる", answer: "カールおじさん", image: "./images/かる.webp" },
+            { id: "lp_111", group: "か行", question: "かれ", answer: "カレー", image: "./images/かれ.webp" },
+            { id: "lp_112", group: "か行", question: "きあ", answer: "キアヌ・リーヴス", image: "./images/きあ.webp" },
+            { id: "lp_113", group: "か行", question: "きい", answer: "キイロスズメバチ", image: "./images/きい.webp" },
+            { id: "lp_114", group: "か行", question: "きう", answer: "キウイ", image: "./images/きう.webp" },
+            { id: "lp_115", group: "か行", question: "きえ", answer: "気円斬", image: "./images/きえ.webp" },
+            { id: "lp_116", group: "か行", question: "きか", answer: "きかんしゃトーマス", image: "./images/きか.webp" },
+            { id: "lp_117", group: "か行", question: "きく", answer: "菊池風磨", image: "./images/きく.webp" },
+            { id: "lp_118", group: "か行", question: "きけ", answer: "危険物", image: "./images/きけ.webp" },
+            { id: "lp_119", group: "か行", question: "きさ", answer: "木更津(キャツアイ)", image: "./images/きさ.webp" },
+            { id: "lp_120", group: "か行", question: "きし", answer: "氣志團", image: "./images/きし.webp" },
+            { id: "lp_121", group: "か行", question: "きす", answer: "キズパワーパッド", image: "./images/きす.webp" },
+            { id: "lp_122", group: "か行", question: "きせ", answer: "寄生獣", image: "./images/きせ.webp" },
+            { id: "lp_123", group: "か行", question: "きた", answer: "鬼太郎", image: "./images/きた.webp" },
+            { id: "lp_124", group: "か行", question: "きち", answer: "基地", image: "./images/きち.webp" },
+            { id: "lp_125", group: "か行", question: "きつ", answer: "喫煙所", image: "./images/きつ.webp" },
+            { id: "lp_126", group: "か行", question: "きて", answer: "キテレツ", image: "./images/きて.webp" },
+            { id: "lp_127", group: "か行", question: "きま", answer: "キーマカレー", image: "./images/きま.webp" },
+            { id: "lp_128", group: "か行", question: "きみ", answer: "木(の)実ナナ", image: "./images/きみ.webp" },
+            { id: "lp_129", group: "か行", question: "きむ", answer: "キムタク", image: "./images/きむ.webp" },
+            { id: "lp_130", group: "か行", question: "きめ", answer: "キメラ", image: "./images/きめ.webp" },
+            { id: "lp_131", group: "か行", question: "きら", answer: "キラーマシン", image: "./images/きら.webp" },
+            { id: "lp_132", group: "か行", question: "きり", answer: "きりん", image: "./images/きり.webp" },
+            { id: "lp_133", group: "か行", question: "きる", answer: "キルア", image: "./images/きる.webp" },
+            { id: "lp_134", group: "か行", question: "きれ", answer: "キレンジャー", image: "./images/きれ.webp" },
+            { id: "lp_135", group: "か行", question: "くあ", answer: "クアルタラロ", image: "./images/くあ.webp" },
+            { id: "lp_136", group: "か行", question: "くい", answer: "くいだおれ太郎", image: "./images/くい.webp" },
+            { id: "lp_137", group: "か行", question: "くう", answer: "Qoo", image: "./images/くう.webp" },
+            { id: "lp_138", group: "か行", question: "くえ", answer: "クエン酸", image: "./images/くえ.webp" },
+            { id: "lp_139", group: "か行", question: "くか", answer: "空海", image: "./images/くか.webp" },
+            { id: "lp_140", group: "か行", question: "くき", answer: "くっきー(芸人)", image: "./images/くき.webp" },
+            { id: "lp_141", group: "か行", question: "くけ", answer: "公家", image: "./images/くけ.webp" },
+            { id: "lp_142", group: "か行", question: "くさ", answer: "草", image: "./images/くさ.webp" },
+            { id: "lp_143", group: "か行", question: "くし", answer: "クジラ", image: "./images/くし.webp" },
+            { id: "lp_144", group: "か行", question: "くす", answer: "くす玉", image: "./images/くす.webp" },
+            { id: "lp_145", group: "か行", question: "くせ", answer: "くせ毛", image: "./images/くせ.webp" },
+            { id: "lp_146", group: "か行", question: "くた", answer: "果物", image: "./images/くた.webp" },
+            { id: "lp_147", group: "か行", question: "くち", answer: "口裂け女", image: "./images/くち.webp" },
+            { id: "lp_148", group: "か行", question: "くつ", answer: "靴流通センター", image: "./images/くつ.webp" },
+            { id: "lp_149", group: "か行", question: "くて", answer: "ぐでたま", image: "./images/くて.webp" },
+            { id: "lp_150", group: "か行", question: "くま", answer: "クマ", image: "./images/くま.webp" },
+            { id: "lp_151", group: "か行", question: "くみ", answer: "グミ", image: "./images/くみ.webp" },
+            { id: "lp_152", group: "か行", question: "くむ", answer: "クムクムパズル", image: "./images/くむ.webp" },
+            { id: "lp_153", group: "か行", question: "くめ", answer: "久米ひろし", image: "./images/くめ.webp" },
+            { id: "lp_154", group: "か行", question: "くら", answer: "蔵", image: "./images/くら.webp" },
+            { id: "lp_155", group: "か行", question: "くり", answer: "栗", image: "./images/くり.webp" },
+            { id: "lp_156", group: "か行", question: "くる", answer: "車", image: "./images/くる.webp" },
+            { id: "lp_157", group: "か行", question: "くれ", answer: "クレヨンしんちゃん", image: "./images/くれ.webp" },
+            { id: "lp_158", group: "か行", question: "けあ", answer: "ケアンズ", image: "./images/けあ.webp" },
+            { id: "lp_159", group: "か行", question: "けい", answer: "警察", image: "./images/けい.webp" },
+            { id: "lp_160", group: "か行", question: "けう", answer: "慶雲寺前", image: "./images/けう.webp" },
+            { id: "lp_161", group: "か行", question: "けえ", answer: "KSR", image: "./images/けえ.webp" },
+            { id: "lp_162", group: "か行", question: "けか", answer: "毛皮", image: "./images/けか.webp" },
+            { id: "lp_163", group: "か行", question: "けき", answer: "ケーキ", image: "./images/けき.webp" },
+            { id: "lp_164", group: "か行", question: "けく", answer: "ゲック(コブラ)", image: "./images/けく.webp" },
+            { id: "lp_165", group: "か行", question: "けさ", answer: "袈裟", image: "./images/けさ.webp" },
+            { id: "lp_166", group: "か行", question: "けし", answer: "消しゴム", image: "./images/けし.webp" },
+            { id: "lp_167", group: "か行", question: "けす", answer: "ケスラー(銀英伝)", image: "./images/けす.webp" },
+            { id: "lp_168", group: "か行", question: "けせ", answer: "ゲーセン", image: "./images/けせ.webp" },
+            { id: "lp_169", group: "か行", question: "けた", answer: "下駄", image: "./images/けた.webp" },
+            { id: "lp_170", group: "か行", question: "けち", answer: "ケチャップ", image: "./images/けち.webp" },
+            { id: "lp_171", group: "か行", question: "けつ", answer: "ケツアルカトル", image: "./images/けつ.webp" },
+            { id: "lp_172", group: "か行", question: "けて", answer: "ゲテモノ", image: "./images/けて.webp" },
+            { id: "lp_173", group: "か行", question: "けま", answer: "蹴鞠", image: "./images/けま.webp" },
+            { id: "lp_174", group: "か行", question: "けみ", answer: "ケミストリー", image: "./images/けみ.webp" },
+            { id: "lp_175", group: "か行", question: "けむ", answer: "毛虫", image: "./images/けむ.webp" },
+            { id: "lp_176", group: "か行", question: "けめ", answer: "ケンメリ(スカイライン)", image: "./images/けめ.webp" },
+            { id: "lp_177", group: "か行", question: "けら", answer: "ケラーマン", image: "./images/けら.webp" },
+            { id: "lp_178", group: "か行", question: "けり", answer: "下痢", image: "./images/けり.webp" },
+            { id: "lp_179", group: "か行", question: "ける", answer: "ケルベロス", image: "./images/ける.webp" },
+            { id: "lp_180", group: "か行", question: "けれ", answer: "ゲレンデ", image: "./images/けれ.webp" },
+            { id: "lp_181", group: "さ行", question: "さい", answer: "サイコロ", image: "./images/さい.webp" },
+            { id: "lp_182", group: "さ行", question: "さう", answer: "サウナ", image: "./images/さう.webp" },
+            { id: "lp_183", group: "さ行", question: "さえ", answer: "冴羽獠", image: "./images/さえ.webp" },
+            { id: "lp_184", group: "さ行", question: "さき", answer: "ザキヤマ", image: "./images/さき.webp" },
+            { id: "lp_185", group: "さ行", question: "さく", answer: "桜", image: "./images/さく.webp" },
+            { id: "lp_186", group: "さ行", question: "さけ", answer: "さけるチーズ", image: "./images/さけ.webp" },
+            { id: "lp_187", group: "さ行", question: "さし", answer: "刺身", image: "./images/さし.webp" },
+            { id: "lp_188", group: "さ行", question: "さす", answer: "さすまた", image: "./images/さす.webp" },
+            { id: "lp_189", group: "さ行", question: "させ", answer: "坐禅", image: "./images/させ.webp" },
+            { id: "lp_190", group: "さ行", question: "さた", answer: "(セガ)サターン", image: "./images/さた.webp" },
+            { id: "lp_191", group: "さ行", question: "さち", answer: "殺虫剤", image: "./images/さち.webp" },
+            { id: "lp_192", group: "さ行", question: "さつ", answer: "札束", image: "./images/さつ.webp" },
+            { id: "lp_193", group: "さ行", question: "さて", answer: "サ店", image: "./images/さて.webp" },
+            { id: "lp_194", group: "さ行", question: "さみ", answer: "サミット(スーパー)", image: "./images/さみ.webp" },
+            { id: "lp_195", group: "さ行", question: "さむ", answer: "サムスン", image: "./images/さむ.webp" },
+            { id: "lp_196", group: "さ行", question: "さめ", answer: "鮫", image: "./images/さめ.webp" },
+            { id: "lp_197", group: "さ行", question: "さら", answer: "皿", image: "./images/さら.webp" },
+            { id: "lp_198", group: "さ行", question: "さり", answer: "ザリガニ", image: "./images/さり.webp" },
+            { id: "lp_199", group: "さ行", question: "さる", answer: "猿", image: "./images/さる.webp" },
+            { id: "lp_200", group: "さ行", question: "され", answer: "サレン・アグン宮殿", image: "./images/され.webp" },
+            { id: "lp_201", group: "さ行", question: "しあ", answer: "シアトル(マリナーズ)", image: "./images/しあ.webp" },
+            { id: "lp_202", group: "さ行", question: "しい", answer: "椎名林檎", image: "./images/しい.webp" },
+            { id: "lp_203", group: "さ行", question: "しう", answer: "シウマイ弁当", image: "./images/しう.webp" },
+            { id: "lp_204", group: "さ行", question: "しえ", answer: "シエンタ", image: "./images/しえ.webp" },
+            { id: "lp_205", group: "さ行", question: "しか", answer: "鹿", image: "./images/しか.webp" },
+            { id: "lp_206", group: "さ行", question: "しき", answer: "指揮者", image: "./images/しき.webp" },
+            { id: "lp_207", group: "さ行", question: "しく", answer: "しくじり先生", image: "./images/しく.webp" },
+            { id: "lp_208", group: "さ行", question: "しけ", answer: "試験管", image: "./images/しけ.webp" },
+            { id: "lp_209", group: "さ行", question: "しさ", answer: "シーサー", image: "./images/しさ.webp" },
+            { id: "lp_210", group: "さ行", question: "しす", answer: "システムエンジニア", image: "./images/しす.webp" },
+            { id: "lp_211", group: "さ行", question: "しせ", answer: "シセル", image: "./images/しせ.webp" },
+            { id: "lp_212", group: "さ行", question: "した", answer: "死体", image: "./images/した.webp" },
+            { id: "lp_213", group: "さ行", question: "しち", answer: "七輪", image: "./images/しち.webp" },
+            { id: "lp_214", group: "さ行", question: "しつ", answer: "湿原", image: "./images/しつ.webp" },
+            { id: "lp_215", group: "さ行", question: "して", answer: "自転車", image: "./images/して.webp" },
+            { id: "lp_216", group: "さ行", question: "しま", answer: "島美人", image: "./images/しま.webp" },
+            { id: "lp_217", group: "さ行", question: "しみ", answer: "しみけん", image: "./images/しみ.webp" },
+            { id: "lp_218", group: "さ行", question: "しむ", answer: "志村けん", image: "./images/しむ.webp" },
+            { id: "lp_219", group: "さ行", question: "しめ", answer: "しめじ", image: "./images/しめ.webp" },
+            { id: "lp_220", group: "さ行", question: "しら", answer: "白川郷", image: "./images/しら.webp" },
+            { id: "lp_221", group: "さ行", question: "しり", answer: "Siri", image: "./images/しり.webp" },
+            { id: "lp_222", group: "さ行", question: "しる", answer: "汁男優", image: "./images/しる.webp" },
+            { id: "lp_223", group: "さ行", question: "しれ", answer: "シレン", image: "./images/しれ.webp" },
+            { id: "lp_224", group: "さ行", question: "すあ", answer: "スアレス", image: "./images/すあ.webp" },
+            { id: "lp_225", group: "さ行", question: "すい", answer: "SWITCH", image: "./images/すい.webp" },
+            { id: "lp_226", group: "さ行", question: "すう", answer: "数独", image: "./images/すう.webp" },
+            { id: "lp_227", group: "さ行", question: "すえ", answer: "スエード", image: "./images/すえ.webp" },
+            { id: "lp_228", group: "さ行", question: "すか", answer: "スカイツリー", image: "./images/すか.webp" },
+            { id: "lp_229", group: "さ行", question: "すき", answer: "スキー", image: "./images/すき.webp" },
+            { id: "lp_230", group: "さ行", question: "すく", answer: "スク水", image: "./images/すく.webp" },
+            { id: "lp_231", group: "さ行", question: "すけ", answer: "スケート", image: "./images/すけ.webp" },
+            { id: "lp_232", group: "さ行", question: "すさ", answer: "スサノオ", image: "./images/すさ.webp" },
+            { id: "lp_233", group: "さ行", question: "すし", answer: "寿司", image: "./images/すし.webp" },
+            { id: "lp_234", group: "さ行", question: "すせ", answer: "スゼチュアノサウルス", image: "./images/すせ.webp" },
+            { id: "lp_235", group: "さ行", question: "すた", answer: "スタバ", image: "./images/すた.webp" },
+            { id: "lp_236", group: "さ行", question: "すち", answer: "スチールラック", image: "./images/すち.webp" },
+            { id: "lp_237", group: "さ行", question: "すつ", answer: "スーツ", image: "./images/すつ.webp" },
+            { id: "lp_238", group: "さ行", question: "すて", answer: "ステゴサウルス", image: "./images/すて.webp" },
+            { id: "lp_239", group: "さ行", question: "すま", answer: "スマブラ", image: "./images/すま.webp" },
+            { id: "lp_240", group: "さ行", question: "すみ", answer: "隅田川花火大会", image: "./images/すみ.webp" },
+            { id: "lp_241", group: "さ行", question: "すむ", answer: "Zoom", image: "./images/すむ.webp" },
+            { id: "lp_242", group: "さ行", question: "すめ", answer: "図面", image: "./images/すめ.webp" },
+            { id: "lp_243", group: "さ行", question: "すら", answer: "スライム", image: "./images/すら.webp" },
+            { id: "lp_244", group: "さ行", question: "すり", answer: "スリ(の銀次)", image: "./images/すり.webp" },
+            { id: "lp_245", group: "さ行", question: "する", answer: "スルメ", image: "./images/する.webp" },
+            { id: "lp_246", group: "さ行", question: "すれ", answer: "すれ違い通信", image: "./images/すれ.webp" },
+            { id: "lp_247", group: "さ行", question: "せあ", answer: "セアカゴケグモ", image: "./images/せあ.webp" },
+            { id: "lp_248", group: "さ行", question: "せい", answer: "成城石井", image: "./images/せい.webp" },
+            { id: "lp_249", group: "さ行", question: "せう", answer: "ゼウス", image: "./images/せう.webp" },
+            { id: "lp_250", group: "さ行", question: "せえ", answer: "千円札", image: "./images/せえ.webp" },
+            { id: "lp_251", group: "さ行", question: "せか", answer: "SEGA", image: "./images/せか.webp" },
+            { id: "lp_252", group: "さ行", question: "せき", answer: "石油", image: "./images/せき.webp" },
+            { id: "lp_253", group: "さ行", question: "せく", answer: "セグウェイ", image: "./images/せく.webp" },
+            { id: "lp_254", group: "さ行", question: "せけ", answer: "赤血球(はたらく細胞)", image: "./images/せけ.webp" },
+            { id: "lp_255", group: "さ行", question: "せさ", answer: "セサミストリート", image: "./images/せさ.webp" },
+            { id: "lp_256", group: "さ行", question: "せし", answer: "戦士(FF)", image: "./images/せし.webp" },
+            { id: "lp_257", group: "さ行", question: "せす", answer: "セスナ", image: "./images/せす.webp" },
+            { id: "lp_258", group: "さ行", question: "せた", answer: "セーター", image: "./images/せた.webp" },
+            { id: "lp_259", group: "さ行", question: "せち", answer: "(お)せち料理", image: "./images/せち.webp" },
+            { id: "lp_260", group: "さ行", question: "せつ", answer: "節子(火垂るの墓)", image: "./images/せつ.webp" },
+            { id: "lp_261", group: "さ行", question: "せて", answer: "セテ・ジベルナウ", image: "./images/せて.webp" },
+            { id: "lp_262", group: "さ行", question: "せま", answer: "セナ", image: "./images/せま.webp" },
+            { id: "lp_263", group: "さ行", question: "せみ", answer: "セミ", image: "./images/せみ.webp" },
+            { id: "lp_264", group: "さ行", question: "せむ", answer: "セコム", image: "./images/せむ.webp" },
+            { id: "lp_265", group: "さ行", question: "せめ", answer: "セメダイン", image: "./images/せめ.webp" },
+            { id: "lp_266", group: "さ行", question: "せら", answer: "セーラー服", image: "./images/せら.webp" },
+            { id: "lp_267", group: "さ行", question: "せり", answer: "セリア", image: "./images/せり.webp" },
+            { id: "lp_268", group: "さ行", question: "せる", answer: "セル", image: "./images/せる.webp" },
+            { id: "lp_269", group: "さ行", question: "せれ", answer: "セレビィ", image: "./images/せれ.webp" },
+            { id: "lp_270", group: "た行", question: "たあ", answer: "たーちゃん", image: "./images/たあ.webp" },
+            { id: "lp_271", group: "た行", question: "たい", answer: "たい焼き", image: "./images/たい.webp" },
+            { id: "lp_272", group: "た行", question: "たう", answer: "ダウンタウン", image: "./images/たう.webp" },
+            { id: "lp_273", group: "た行", question: "たえ", answer: "(木村)多江", image: "./images/たえ.webp" },
+            { id: "lp_274", group: "た行", question: "たか", answer: "宝箱", image: "./images/たか.webp" },
+            { id: "lp_275", group: "た行", question: "たき", answer: "滝", image: "./images/たき.webp" },
+            { id: "lp_276", group: "た行", question: "たく", answer: "タクシー", image: "./images/たく.webp" },
+            { id: "lp_277", group: "た行", question: "たけ", answer: "タケノコ", image: "./images/たけ.webp" },
+            { id: "lp_278", group: "た行", question: "たさ", answer: "ターザン", image: "./images/たさ.webp" },
+            { id: "lp_279", group: "た行", question: "たし", answer: "田代(まさし)", image: "./images/たし.webp" },
+            { id: "lp_280", group: "た行", question: "たす", answer: "ダスティンホフマン", image: "./images/たす.webp" },
+            { id: "lp_281", group: "た行", question: "たせ", answer: "打席", image: "./images/たせ.webp" },
+            { id: "lp_282", group: "た行", question: "たち", answer: "舘ひろし", image: "./images/たち.webp" },
+            { id: "lp_283", group: "た行", question: "たつ", answer: "タツノオトシゴ", image: "./images/たつ.webp" },
+            { id: "lp_284", group: "た行", question: "たて", answer: "盾", image: "./images/たて.webp" },
+            { id: "lp_285", group: "た行", question: "たま", answer: "タマちゃん", image: "./images/たま.webp" },
+            { id: "lp_286", group: "た行", question: "たみ", answer: "タミヤ", image: "./images/たみ.webp" },
+            { id: "lp_287", group: "た行", question: "たむ", answer: "ダム", image: "./images/たむ.webp" },
+            { id: "lp_288", group: "た行", question: "ため", answer: "為末大", image: "./images/ため.webp" },
+            { id: "lp_289", group: "た行", question: "たら", answer: "タラちゃん", image: "./images/たら.webp" },
+            { id: "lp_290", group: "た行", question: "たり", answer: "タリーズ", image: "./images/たり.webp" },
+            { id: "lp_291", group: "た行", question: "たる", answer: "樽", image: "./images/たる.webp" },
+            { id: "lp_292", group: "た行", question: "たれ", answer: "たれぱんだ", image: "./images/たれ.webp" },
+            { id: "lp_293", group: "た行", question: "ちあ", answer: "チアガール", image: "./images/ちあ.webp" },
+            { id: "lp_294", group: "た行", question: "ちい", answer: "ちいかわ", image: "./images/ちい.webp" },
+            { id: "lp_295", group: "た行", question: "ちう", answer: "チューリップ", image: "./images/ちう.webp" },
+            { id: "lp_296", group: "た行", question: "ちえ", answer: "知恵の輪", image: "./images/ちえ.webp" },
+            { id: "lp_297", group: "た行", question: "ちか", answer: "地下鉄", image: "./images/ちか.webp" },
+            { id: "lp_298", group: "た行", question: "ちき", answer: "チキンラーメン", image: "./images/ちき.webp" },
+            { id: "lp_299", group: "た行", question: "ちく", answer: "ちくわ", image: "./images/ちく.webp" },
+            { id: "lp_300", group: "た行", question: "ちけ", answer: "チケット", image: "./images/ちけ.webp" },
+            { id: "lp_301", group: "た行", question: "ちさ", answer: "チサンホテル", image: "./images/ちさ.webp" },
+            { id: "lp_302", group: "た行", question: "ちし", answer: "チェシャ猫", image: "./images/ちし.webp" },
+            { id: "lp_303", group: "た行", question: "ちす", answer: "地図", image: "./images/ちす.webp" },
+            { id: "lp_304", group: "た行", question: "ちせ", answer: "鎮静剤", image: "./images/ちせ.webp" },
+            { id: "lp_305", group: "た行", question: "ちた", answer: "チーター", image: "./images/ちた.webp" },
+            { id: "lp_306", group: "た行", question: "ちつ", answer: "秩序のない現代にドロップキック", image: "./images/ちつ.webp" },
+            { id: "lp_307", group: "た行", question: "ちて", answer: "地底人", image: "./images/ちて.webp" },
+            { id: "lp_308", group: "た行", question: "ちま", answer: "ちまき", image: "./images/ちま.webp" },
+            { id: "lp_309", group: "た行", question: "ちみ", answer: "(鉄拳)チンミ", image: "./images/ちみ.webp" },
+            { id: "lp_310", group: "た行", question: "ちむ", answer: "Teams", image: "./images/ちむ.webp" },
+            { id: "lp_311", group: "た行", question: "ちめ", answer: "致命傷", image: "./images/ちめ.webp" },
+            { id: "lp_312", group: "た行", question: "ちら", answer: "ちらし寿司", image: "./images/ちら.webp" },
+            { id: "lp_313", group: "た行", question: "ちり", answer: "チリンチリン", image: "./images/ちり.webp" },
+            { id: "lp_314", group: "た行", question: "ちる", answer: "チルアウト", image: "./images/ちる.webp" },
+            { id: "lp_315", group: "た行", question: "ちれ", answer: "陳列", image: "./images/ちれ.webp" },
+            { id: "lp_316", group: "た行", question: "つあ", answer: "ツアー", image: "./images/つあ.webp" },
+            { id: "lp_317", group: "た行", question: "つい", answer: "ツイート", image: "./images/つい.webp" },
+            { id: "lp_318", group: "た行", question: "つう", answer: "通運丸", image: "./images/つう.webp" },
+            { id: "lp_319", group: "た行", question: "つえ", answer: "杖", image: "./images/つえ.webp" },
+            { id: "lp_320", group: "た行", question: "つか", answer: "塚地", image: "./images/つか.webp" },
+            { id: "lp_321", group: "た行", question: "つき", answer: "月", image: "./images/つき.webp" },
+            { id: "lp_322", group: "た行", question: "つく", answer: "つんく", image: "./images/つく.webp" },
+            { id: "lp_323", group: "た行", question: "つけ", answer: "つけ麺", image: "./images/つけ.webp" },
+            { id: "lp_324", group: "た行", question: "つさ", answer: "TUSA(ダイビング)", image: "./images/つさ.webp" },
+            { id: "lp_325", group: "た行", question: "つし", answer: "辻本聡", image: "./images/つし.webp" },
+            { id: "lp_326", group: "た行", question: "つす", answer: "ツースト(バイク)", image: "./images/つす.webp" },
+            { id: "lp_327", group: "た行", question: "つせ", answer: "【逆立ち】節子", image: "./images/つせ.webp" },
+            { id: "lp_328", group: "た行", question: "つた", answer: "TSUTAYA", image: "./images/つた.webp" },
+            { id: "lp_329", group: "た行", question: "つち", answer: "土田晃之", image: "./images/つち.webp" },
+            { id: "lp_330", group: "た行", question: "つて", answer: "通天閣", image: "./images/つて.webp" },
+            { id: "lp_331", group: "た行", question: "つま", answer: "妻夫木聡", image: "./images/つま.webp" },
+            { id: "lp_332", group: "た行", question: "つみ", answer: "TUMI", image: "./images/つみ.webp" },
+            { id: "lp_333", group: "た行", question: "つむ", answer: "ツムツム", image: "./images/つむ.webp" },
+            { id: "lp_334", group: "た行", question: "つめ", answer: "爪切り", image: "./images/つめ.webp" },
+            { id: "lp_335", group: "た行", question: "つら", answer: "つらら", image: "./images/つら.webp" },
+            { id: "lp_336", group: "た行", question: "つり", answer: "釣り", image: "./images/つり.webp" },
+            { id: "lp_337", group: "た行", question: "つる", answer: "鶴", image: "./images/つる.webp" },
+            { id: "lp_338", group: "た行", question: "つれ", answer: "連れション", image: "./images/つれ.webp" },
+            { id: "lp_339", group: "た行", question: "てあ", answer: "出会い頭", image: "./images/てあ.webp" },
+            { id: "lp_340", group: "た行", question: "てい", answer: "庭球", image: "./images/てい.webp" },
+            { id: "lp_341", group: "た行", question: "てう", answer: "手打ちうどん", image: "./images/てう.webp" },
+            { id: "lp_342", group: "た行", question: "てえ", answer: "デート", image: "./images/てえ.webp" },
+            { id: "lp_343", group: "た行", question: "てか", answer: "手形", image: "./images/てか.webp" },
+            { id: "lp_344", group: "た行", question: "てき", answer: "テキーラ", image: "./images/てき.webp" },
+            { id: "lp_345", group: "た行", question: "てく", answer: "デクの木", image: "./images/てく.webp" },
+            { id: "lp_346", group: "た行", question: "てけ", answer: "鉄拳", image: "./images/てけ.webp" },
+            { id: "lp_347", group: "た行", question: "てさ", answer: "テザー銃", image: "./images/てさ.webp" },
+            { id: "lp_348", group: "た行", question: "てし", answer: "手品", image: "./images/てし.webp" },
+            { id: "lp_349", group: "た行", question: "てす", answer: "デスピサロ", image: "./images/てす.webp" },
+            { id: "lp_350", group: "た行", question: "てせ", answer: "電線", image: "./images/てせ.webp" },
+            { id: "lp_351", group: "た行", question: "てた", answer: "電卓", image: "./images/てた.webp" },
+            { id: "lp_352", group: "た行", question: "てち", answer: "手帳", image: "./images/てち.webp" },
+            { id: "lp_353", group: "た行", question: "てつ", answer: "鉄棒", image: "./images/てつ.webp" },
+            { id: "lp_354", group: "た行", question: "てま", answer: "出前館", image: "./images/てま.webp" },
+            { id: "lp_355", group: "た行", question: "てみ", answer: "デミグラス", image: "./images/てみ.webp" },
+            { id: "lp_356", group: "た行", question: "てむ", answer: "TEMU", image: "./images/てむ.webp" },
+            { id: "lp_357", group: "た行", question: "てめ", answer: "出目金", image: "./images/てめ.webp" },
+            { id: "lp_358", group: "た行", question: "てら", answer: "寺", image: "./images/てら.webp" },
+            { id: "lp_359", group: "た行", question: "てり", answer: "テリーマン", image: "./images/てり.webp" },
+            { id: "lp_360", group: "た行", question: "てる", answer: "テルテル坊主", image: "./images/てる.webp" },
+            { id: "lp_361", group: "た行", question: "てれ", answer: "テレビ", image: "./images/てれ.webp" },
+            { id: "lp_362", group: "ま行", question: "まあ", answer: "(高橋)真麻", image: "./images/まあ.webp" },
+            { id: "lp_363", group: "ま行", question: "まい", answer: "舞子", image: "./images/まい.webp" },
+            { id: "lp_364", group: "ま行", question: "まう", answer: "マウントレーニア", image: "./images/まう.webp" },
+            { id: "lp_365", group: "ま行", question: "まえ", answer: "前園", image: "./images/まえ.webp" },
+            { id: "lp_366", group: "ま行", question: "まか", answer: "マカロン", image: "./images/まか.webp" },
+            { id: "lp_367", group: "ま行", question: "まき", answer: "薪", image: "./images/まき.webp" },
+            { id: "lp_368", group: "ま行", question: "まく", answer: "マクドナルド", image: "./images/まく.webp" },
+            { id: "lp_369", group: "ま行", question: "まけ", answer: "曲げわっぱ", image: "./images/まけ.webp" },
+            { id: "lp_370", group: "ま行", question: "まし", answer: "マシンガン", image: "./images/まし.webp" },
+            { id: "lp_371", group: "ま行", question: "ます", answer: "マスオさん", image: "./images/ます.webp" },
+            { id: "lp_372", group: "ま行", question: "ませ", answer: "マ(バ)セ市", image: "./images/ませ.webp" },
+            { id: "lp_373", group: "ま行", question: "また", answer: "マタニティーマーク", image: "./images/また.webp" },
+            { id: "lp_374", group: "ま行", question: "まち", answer: "マッチ", image: "./images/まち.webp" },
+            { id: "lp_375", group: "ま行", question: "まつ", answer: "松本人志", image: "./images/まつ.webp" },
+            { id: "lp_376", group: "ま行", question: "まて", answer: "マテ貝", image: "./images/まて.webp" },
+            { id: "lp_377", group: "ま行", question: "まみ", answer: "マミー", image: "./images/まみ.webp" },
+            { id: "lp_378", group: "ま行", question: "まむ", answer: "マムーン", image: "./images/まむ.webp" },
+            { id: "lp_379", group: "ま行", question: "まめ", answer: "豆の木", image: "./images/まめ.webp" },
+            { id: "lp_380", group: "ま行", question: "まり", answer: "マリオ", image: "./images/まり.webp" },
+            { id: "lp_381", group: "ま行", question: "まる", answer: "まる子ちゃん", image: "./images/まる.webp" },
+            { id: "lp_382", group: "ま行", question: "まれ", answer: "マレーシア", image: "./images/まれ.webp" },
+            { id: "lp_383", group: "ま行", question: "みあ", answer: "ミーアキャット", image: "./images/みあ.webp" },
+            { id: "lp_384", group: "ま行", question: "みい", answer: "みいつけた", image: "./images/みい.webp" },
+            { id: "lp_385", group: "ま行", question: "みう", answer: "ミュウツー", image: "./images/みう.webp" },
+            { id: "lp_386", group: "ま行", question: "みえ", answer: "見栄晴", image: "./images/みえ.webp" },
+            { id: "lp_387", group: "ま行", question: "みか", answer: "ミカン", image: "./images/みか.webp" },
+            { id: "lp_388", group: "ま行", question: "みき", answer: "ミキティー", image: "./images/みき.webp" },
+            { id: "lp_389", group: "ま行", question: "みく", answer: "(初音)ミク", image: "./images/みく.webp" },
+            { id: "lp_390", group: "ま行", question: "みけ", answer: "三毛ねこ", image: "./images/みけ.webp" },
+            { id: "lp_391", group: "ま行", question: "みさ", answer: "ミサミサ", image: "./images/みさ.webp" },
+            { id: "lp_392", group: "ま行", question: "みし", answer: "ミシン", image: "./images/みし.webp" },
+            { id: "lp_393", group: "ま行", question: "みす", answer: "ミスチル", image: "./images/みす.webp" },
+            { id: "lp_394", group: "ま行", question: "みせ", answer: "店じまいセール", image: "./images/みせ.webp" },
+            { id: "lp_395", group: "ま行", question: "みた", answer: "三田製麺所", image: "./images/みた.webp" },
+            { id: "lp_396", group: "ま行", question: "みち", answer: "道の駅", image: "./images/みち.webp" },
+            { id: "lp_397", group: "ま行", question: "みつ", answer: "光浦康子", image: "./images/みつ.webp" },
+            { id: "lp_398", group: "ま行", question: "みて", answer: "みてね", image: "./images/みて.webp" },
+            { id: "lp_399", group: "ま行", question: "みま", answer: "(伊藤)美誠", image: "./images/みま.webp" },
+            { id: "lp_400", group: "ま行", question: "みむ", answer: "三村マサカズ", image: "./images/みむ.webp" },
+            { id: "lp_401", group: "ま行", question: "みめ", answer: "ミンメイ(マクロス)", image: "./images/みめ.webp" },
+            { id: "lp_402", group: "ま行", question: "みら", answer: "ミラ・ジョボビッチ", image: "./images/みら.webp" },
+            { id: "lp_403", group: "ま行", question: "みり", answer: "(三笘の1)ミリ", image: "./images/みり.webp" },
+            { id: "lp_404", group: "ま行", question: "みる", answer: "ミルコ・クロコップ", image: "./images/みる.webp" },
+            { id: "lp_405", group: "ま行", question: "みれ", answer: "(桐谷)美玲", image: "./images/みれ.webp" },
+            { id: "lp_406", group: "ま行", question: "むあ", answer: "(マイケル)ムーア", image: "./images/むあ.webp" },
+            { id: "lp_407", group: "ま行", question: "むい", answer: "(時透)無一郎", image: "./images/むい.webp" },
+            { id: "lp_408", group: "ま行", question: "むう", answer: "ムー", image: "./images/むう.webp" },
+            { id: "lp_409", group: "ま行", question: "むえ", answer: "ムエタイ", image: "./images/むえ.webp" },
+            { id: "lp_410", group: "ま行", question: "むか", answer: "ムカデ", image: "./images/むか.webp" },
+            { id: "lp_411", group: "ま行", question: "むき", answer: "ムキムキ", image: "./images/むき.webp" },
+            { id: "lp_412", group: "ま行", question: "むく", answer: "ムック", image: "./images/むく.webp" },
+            { id: "lp_413", group: "ま行", question: "むけ", answer: "剥けチン", image: "./images/むけ.webp" },
+            { id: "lp_414", group: "ま行", question: "むさ", answer: "(宮本)武蔵", image: "./images/むさ.webp" },
+            { id: "lp_415", group: "ま行", question: "むし", answer: "ムジュラの仮面,", image: "./images/むし.webp" },
+            { id: "lp_416", group: "ま行", question: "むす", answer: "(モーニング)娘。", image: "./images/むす.webp" },
+            { id: "lp_417", group: "ま行", question: "むせ", answer: "無線イヤホン", image: "./images/むせ.webp" },
+            { id: "lp_418", group: "ま行", question: "むた", answer: "六太", image: "./images/むた.webp" },
+            { id: "lp_419", group: "ま行", question: "むち", answer: "ムチ", image: "./images/むち.webp" },
+            { id: "lp_420", group: "ま行", question: "むつ", answer: "陸奥九十九", image: "./images/むつ.webp" },
+            { id: "lp_421", group: "ま行", question: "むて", answer: "無敵状態(スター)", image: "./images/むて.webp" },
+            { id: "lp_422", group: "ま行", question: "むま", answer: "夢魔サキュバス", image: "./images/むま.webp" },
+            { id: "lp_423", group: "ま行", question: "むみ", answer: "ムーミン", image: "./images/むみ.webp" },
+            { id: "lp_424", group: "ま行", question: "むめ", answer: "むめ", image: "./images/むめ.webp" },
+            { id: "lp_425", group: "ま行", question: "むら", answer: "村", image: "./images/むら.webp" },
+            { id: "lp_426", group: "ま行", question: "むり", answer: "ぬりかべ", image: "./images/むり.webp" },
+            { id: "lp_427", group: "ま行", question: "むる", answer: "ムール貝", image: "./images/むる.webp" },
+            { id: "lp_428", group: "ま行", question: "むれ", answer: "群れ", image: "./images/むれ.webp" },
+            { id: "lp_429", group: "ま行", question: "めあ", answer: "メアド", image: "./images/めあ.webp" },
+            { id: "lp_430", group: "ま行", question: "めい", answer: "メイド", image: "./images/めい.webp" },
+            { id: "lp_431", group: "ま行", question: "めう", answer: "めうたん(目の上のたんこぶ)", image: "./images/めう.webp" },
+            { id: "lp_432", group: "ま行", question: "めえ", answer: "メエ～（ヤギの鳴き声）", image: "./images/めえ.webp" },
+            { id: "lp_433", group: "ま行", question: "めか", answer: "メガネ", image: "./images/めか.webp" },
+            { id: "lp_434", group: "ま行", question: "めき", answer: "メキシコ", image: "./images/めき.webp" },
+            { id: "lp_435", group: "ま行", question: "めく", answer: "目薬", image: "./images/めく.webp" },
+            { id: "lp_436", group: "ま行", question: "めけ", answer: "(ブラック)メケメケ団", image: "./images/めけ.webp" },
+            { id: "lp_437", group: "ま行", question: "めさ", answer: "目覚まし時計", image: "./images/めさ.webp" },
+            { id: "lp_438", group: "ま行", question: "めし", answer: "メッシ", image: "./images/めし.webp" },
+            { id: "lp_439", group: "ま行", question: "めす", answer: "メスティン", image: "./images/めす.webp" },
+            { id: "lp_440", group: "ま行", question: "めせ", answer: "メッセンジャー黒田", image: "./images/めせ.webp" },
+            { id: "lp_441", group: "ま行", question: "めた", answer: "(池乃)めだか", image: "./images/めた.webp" },
+            { id: "lp_442", group: "ま行", question: "めち", answer: "メンチカツ", image: "./images/めち.webp" },
+            { id: "lp_443", group: "ま行", question: "めつ", answer: "メッツコーラ", image: "./images/めつ.webp" },
+            { id: "lp_444", group: "ま行", question: "めて", answer: "メテオ", image: "./images/めて.webp" },
+            { id: "lp_445", group: "ま行", question: "めま", answer: "めまい", image: "./images/めま.webp" },
+            { id: "lp_446", group: "ま行", question: "めみ", answer: "夢見ヶ崎", image: "./images/めみ.webp" },
+            { id: "lp_447", group: "ま行", question: "めむ", answer: "眠りネコ", image: "./images/めむ.webp" },
+            { id: "lp_448", group: "ま行", question: "めら", answer: "米良美一", image: "./images/めら.webp" },
+            { id: "lp_449", group: "ま行", question: "めり", answer: "メリケンサック", image: "./images/めり.webp" },
+            { id: "lp_450", group: "ま行", question: "める", answer: "メルカリ", image: "./images/める.webp" },
+            { id: "lp_451", group: "ま行", question: "めれ", answer: "メレンゲ", image: "./images/めれ.webp" },
+            { id: "lp_452", group: "ら行", question: "らい", answer: "LINE", image: "./images/らい.webp" },
+            { id: "lp_453", group: "ら行", question: "らう", answer: "ラウンドワン", image: "./images/らう.webp" },
+            { id: "lp_454", group: "ら行", question: "らえ", answer: "ランエボ", image: "./images/らえ.webp" },
+            { id: "lp_455", group: "ら行", question: "らき", answer: "ラッキー池田", image: "./images/らき.webp" },
+            { id: "lp_456", group: "ら行", question: "らく", answer: "楽天", image: "./images/らく.webp" },
+            { id: "lp_457", group: "ら行", question: "らけ", answer: "ラケット", image: "./images/らけ.webp" },
+            { id: "lp_458", group: "ら行", question: "らさ", answer: "ラサール石井", image: "./images/らさ.webp" },
+            { id: "lp_459", group: "ら行", question: "らし", answer: "ラッシー", image: "./images/らし.webp" },
+            { id: "lp_460", group: "ら行", question: "らす", answer: "ラスベガス", image: "./images/らす.webp" },
+            { id: "lp_461", group: "ら行", question: "らせ", answer: "らせん階段", image: "./images/らせ.webp" },
+            { id: "lp_462", group: "ら行", question: "らた", answer: "ランタン", image: "./images/らた.webp" },
+            { id: "lp_463", group: "ら行", question: "らち", answer: "ラチェット", image: "./images/らち.webp" },
+            { id: "lp_464", group: "ら行", question: "らつ", answer: "ラッツ&スター", image: "./images/らつ.webp" },
+            { id: "lp_465", group: "ら行", question: "らて", answer: "ラテ", image: "./images/らて.webp" },
+            { id: "lp_466", group: "ら行", question: "らみ", answer: "ラミレス", image: "./images/らみ.webp" },
+            { id: "lp_467", group: "ら行", question: "らむ", answer: "ラムちゃん", image: "./images/らむ.webp" },
+            { id: "lp_468", group: "ら行", question: "らめ", answer: "ラーメン", image: "./images/らめ.webp" },
+            { id: "lp_469", group: "ら行", question: "らり", answer: "ラリアット", image: "./images/らり.webp" },
+            { id: "lp_470", group: "ら行", question: "らる", answer: "L'Arc-en-Ciel", image: "./images/らる.webp" },
+            { id: "lp_471", group: "ら行", question: "られ", answer: "(サト)ラレ", image: "./images/られ.webp" },
+            { id: "lp_472", group: "ら行", question: "りあ", answer: "リーアム・ニーソン", image: "./images/りあ.webp" },
+            { id: "lp_473", group: "ら行", question: "りい", answer: "Lee", image: "./images/りい.webp" },
+            { id: "lp_474", group: "ら行", question: "りう", answer: "竜", image: "./images/りう.webp" },
+            { id: "lp_475", group: "ら行", question: "りえ", answer: "リエン", image: "./images/りえ.webp" },
+            { id: "lp_476", group: "ら行", question: "りか", answer: "リカちゃん", image: "./images/りか.webp" },
+            { id: "lp_477", group: "ら行", question: "りき", answer: "力士", image: "./images/りき.webp" },
+            { id: "lp_478", group: "ら行", question: "りく", answer: "陸上自衛隊", image: "./images/りく.webp" },
+            { id: "lp_479", group: "ら行", question: "りけ", answer: "リゲイン", image: "./images/りけ.webp" },
+            { id: "lp_480", group: "ら行", question: "りさ", answer: "リサリサ", image: "./images/りさ.webp" },
+            { id: "lp_481", group: "ら行", question: "りし", answer: "利尻昆布", image: "./images/りし.webp" },
+            { id: "lp_482", group: "ら行", question: "りす", answer: "リス", image: "./images/りす.webp" },
+            { id: "lp_483", group: "ら行", question: "りせ", answer: "リセットボタン", image: "./images/りせ.webp" },
+            { id: "lp_484", group: "ら行", question: "りた", answer: "立体駐車場", image: "./images/りた.webp" },
+            { id: "lp_485", group: "ら行", question: "りち", answer: "リチウム電池", image: "./images/りち.webp" },
+            { id: "lp_486", group: "ら行", question: "りつ", answer: "リッツ", image: "./images/りつ.webp" },
+            { id: "lp_487", group: "ら行", question: "りて", answer: "リンデンバウム", image: "./images/りて.webp" },
+            { id: "lp_488", group: "ら行", question: "りま", answer: "リーマン", image: "./images/りま.webp" },
+            { id: "lp_489", group: "ら行", question: "りみ", answer: "(夏川)りみ", image: "./images/りみ.webp" },
+            { id: "lp_490", group: "ら行", question: "りむ", answer: "リムジン", image: "./images/りむ.webp" },
+            { id: "lp_491", group: "ら行", question: "りめ", answer: "リメンバーミー", image: "./images/りめ.webp" },
+            { id: "lp_492", group: "ら行", question: "りら", answer: "リラックマ", image: "./images/りら.webp" },
+            { id: "lp_493", group: "ら行", question: "りる", answer: "リール", image: "./images/りる.webp" },
+            { id: "lp_494", group: "ら行", question: "りれ", answer: "リレー", image: "./images/りれ.webp" },
+            { id: "lp_495", group: "ら行", question: "るあ", answer: "ルアー", image: "./images/るあ.webp" },
+            { id: "lp_496", group: "ら行", question: "るい", answer: "ルイージ", image: "./images/るい.webp" },
+            { id: "lp_497", group: "ら行", question: "るう", answer: "ルー大柴", image: "./images/るう.webp" },
+            { id: "lp_498", group: "ら行", question: "るえ", answer: "ルエリア", image: "./images/るえ.webp" },
+            { id: "lp_499", group: "ら行", question: "るか", answer: "ルカリオ", image: "./images/るか.webp" },
+            { id: "lp_500", group: "ら行", question: "るき", answer: "ルギア", image: "./images/るき.webp" },
+            { id: "lp_501", group: "ら行", question: "るく", answer: "ルークスカイウォーカー", image: "./images/るく.webp" },
+            { id: "lp_502", group: "ら行", question: "るけ", answer: "ルーケ(コナン)", image: "./images/るけ.webp" },
+            { id: "lp_503", group: "ら行", question: "るさ", answer: "(バ)ルサン", image: "./images/るさ.webp" },
+            { id: "lp_504", group: "ら行", question: "るし", answer: "ルシファー", image: "./images/るし.webp" },
+            { id: "lp_505", group: "ら行", question: "るす", answer: "(バ)ルス", image: "./images/るす.webp" },
+            { id: "lp_506", group: "ら行", question: "るせ", answer: "(バ)ルセロナ", image: "./images/るせ.webp" },
+            { id: "lp_507", group: "ら行", question: "るた", answer: "ヴァ・ルッタ", image: "./images/るた.webp" },
+            { id: "lp_508", group: "ら行", question: "るち", answer: "(フ)ルチン", image: "./images/るち.webp" },
+            { id: "lp_509", group: "ら行", question: "るつ", answer: "ルーツ(コーヒー)", image: "./images/るつ.webp" },
+            { id: "lp_510", group: "ら行", question: "るて", answer: "ルーテシア", image: "./images/るて.webp" },
+            { id: "lp_511", group: "ら行", question: "るま", answer: "ルマンド", image: "./images/るま.webp" },
+            { id: "lp_512", group: "ら行", question: "るみ", answer: "ルミネ", image: "./images/るみ.webp" },
+            { id: "lp_513", group: "ら行", question: "るむ", answer: "ルームランナー", image: "./images/るむ.webp" },
+            { id: "lp_514", group: "ら行", question: "るめ", answer: "ルーメン", image: "./images/るめ.webp" },
+            { id: "lp_515", group: "ら行", question: "るら", answer: "ルララ", image: "./images/るら.webp" },
+            { id: "lp_516", group: "ら行", question: "るり", answer: "（小島）瑠璃子", image: "./images/るり.webp" },
+            { id: "lp_517", group: "ら行", question: "るれ", answer: "ルーレット", image: "./images/るれ.webp" },
+            { id: "lp_518", group: "ら行", question: "れあ", answer: "レアルマドリード", image: "./images/れあ.webp" },
+            { id: "lp_519", group: "ら行", question: "れい", answer: "冷蔵庫", image: "./images/れい.webp" },
+            { id: "lp_520", group: "ら行", question: "れう", answer: "レヴァンドフスキ", image: "./images/れう.webp" },
+            { id: "lp_521", group: "ら行", question: "れえ", answer: "(バ)レエ", image: "./images/れえ.webp" },
+            { id: "lp_522", group: "ら行", question: "れか", answer: "レンガ", image: "./images/れか.webp" },
+            { id: "lp_523", group: "ら行", question: "れき", answer: "歴史博物館", image: "./images/れき.webp" },
+            { id: "lp_524", group: "ら行", question: "れく", answer: "レックウザ", image: "./images/れく.webp" },
+            { id: "lp_525", group: "ら行", question: "れけ", answer: "レゲエ", image: "./images/れけ.webp" },
+            { id: "lp_526", group: "ら行", question: "れさ", answer: "レッサーパンダ", image: "./images/れさ.webp" },
+            { id: "lp_527", group: "ら行", question: "れし", answer: "レシート", image: "./images/れし.webp" },
+            { id: "lp_528", group: "ら行", question: "れす", answer: "レストラン", image: "./images/れす.webp" },
+            { id: "lp_529", group: "ら行", question: "れせ", answer: "冷製パスタ", image: "./images/れせ.webp" },
+            { id: "lp_530", group: "ら行", question: "れた", answer: "レターパック", image: "./images/れた.webp" },
+            { id: "lp_531", group: "ら行", question: "れち", answer: "(六角)レンチ", image: "./images/れち.webp" },
+            { id: "lp_532", group: "ら行", question: "れつ", answer: "烈海王", image: "./images/れつ.webp" },
+            { id: "lp_533", group: "ら行", question: "れて", answer: "レディー・ガガ", image: "./images/れて.webp" },
+            { id: "lp_534", group: "ら行", question: "れま", answer: "レマン湖", image: "./images/れま.webp" },
+            { id: "lp_535", group: "ら行", question: "れみ", answer: "(平野)レミ", image: "./images/れみ.webp" },
+            { id: "lp_536", group: "ら行", question: "れむ", answer: "レム(デスノート)", image: "./images/れむ.webp" },
+            { id: "lp_537", group: "ら行", question: "れめ", answer: "冷麺", image: "./images/れめ.webp" },
+            { id: "lp_538", group: "ら行", question: "れら", answer: "連絡帳", image: "./images/れら.webp" },
+            { id: "lp_539", group: "ら行", question: "れり", answer: "レリゴー", image: "./images/れり.webp" },
+            { id: "lp_540", group: "ら行", question: "れる", answer: "レール", image: "./images/れる.webp" }
+        ];
+
+        let checkedCardIds = JSON.parse(localStorage.getItem('checkedCardIds')) || [];
+
+        // 状態変数
+        let filteredFlashcards = [...flashcards]; 
+        let currentCardIndex = 0;
+        let isRandomMode = false;
+        let isReviewOnlyMode = false; 
+        let showAnswerText = false; // ★答えのテキストを表示するかどうかの状態
+
+        // DOM要素の参照
+        const container = document.getElementById('flashcard-container');
+        const prevButton = document.getElementById('prev-button');
+        const nextButton = document.getElementById('next-button');
+        const randomButton = document.getElementById('random-button');
+        const statusDiv = document.getElementById('status');
+        const groupSelect = document.getElementById('group-select');
+        const reviewModeButton = document.getElementById('review-mode-button');
+        const toggleTextCheckbox = document.getElementById('toggle-text'); // ★追加
+
+        /**
+         * カードをDOMに描画する関数
+         */
+        function renderCard(index) {
+            if (filteredFlashcards.length === 0) {
+                if (isReviewOnlyMode) {
+                    container.innerHTML = '<div style="padding: 20px; text-align: center;">分からなかった問題（★）はありません！🎉</div>';
+                } else {
+                    container.innerHTML = '<div style="padding: 20px; text-align: center;">このグループにカードはありません。</div>';
+                }
+                statusDiv.textContent = `カード 0 / 0`;
+                return;
+            }
+
+            container.innerHTML = ''; 
+            const cardData = filteredFlashcards[index];
+
+            const cardDiv = document.createElement('div');
+            cardDiv.classList.add('card');
+
+            let imageHtml = '';
+            if (cardData.image) {
+                imageHtml = `<img src="${cardData.image}" alt="${cardData.answer}の画像">`;
+            }
+
+            // ★ テキスト非表示設定が有効なら「hidden」クラスを付与
+            const hiddenClass = showAnswerText ? '' : 'hidden';
+
+            // カードの裏面の構造に「card-text」クラスを設定して出し分け可能に
+            cardDiv.innerHTML = `
+                <div class="card-face card-front">${cardData.question}</div>
+                <div class="card-face card-back">
+                    <div class="card-text ${hiddenClass}">${cardData.answer}</div>
+                    ${imageHtml}
+                </div>
+            `;
+
+            const starBtn = document.createElement('button');
+            starBtn.classList.add('star-button');
+            starBtn.innerHTML = '★';
+            
+            if (checkedCardIds.includes(cardData.id)) {
+                starBtn.classList.add('checked');
+            }
+
+            starBtn.addEventListener('click', (e) => {
+                e.stopPropagation(); 
+
+                const isChecked = checkedCardIds.includes(cardData.id);
+                if (isChecked) {
+                    checkedCardIds = checkedCardIds.filter(id => id !== cardData.id);
+                    starBtn.classList.remove('checked');
+                } else {
+                    checkedCardIds.push(cardData.id);
+                    starBtn.classList.add('checked');
+                }
+
+                localStorage.setItem('checkedCardIds', JSON.stringify(checkedCardIds));
+
+                if (isReviewOnlyMode && isChecked) {
+                    filterGroup();
+                }
+            });
+
+            cardDiv.appendChild(starBtn);
+
+            cardDiv.addEventListener('click', (e) => {
+                e.currentTarget.classList.toggle('flipped');
+            });
+
+            container.appendChild(cardDiv);
+            statusDiv.textContent = `カード ${index + 1} / ${filteredFlashcards.length}`;
+        }
+
+        function filterGroup() {
+            const selectedGroup = groupSelect.value;
+            
+            let tempCards = [];
+            if (selectedGroup === "すべて") {
+                tempCards = [...flashcards];
+            } else {
+                tempCards = flashcards.filter(card => card.group === selectedGroup);
+            }
+
+            if (isReviewOnlyMode) {
+                tempCards = tempCards.filter(card => checkedCardIds.includes(card.id));
+            }
+
+            filteredFlashcards = tempCards;
+            
+            if (currentCardIndex >= filteredFlashcards.length) {
+                currentCardIndex = 0;
+            }
+            renderCard(currentCardIndex);
+        }
+
+        // === ナビゲーション関数 ===
+        function goToNextCard() {
+            if (filteredFlashcards.length === 0) return;
+            currentCardIndex = (currentCardIndex + 1) % filteredFlashcards.length; 
+            renderCard(currentCardIndex);
+        }
+
+        function goToPrevCard() {
+            if (filteredFlashcards.length === 0) return;
+            currentCardIndex = (currentCardIndex - 1 + filteredFlashcards.length) % filteredFlashcards.length; 
+            renderCard(currentCardIndex);
+        }
+
+        function goToRandomCard() {
+            if (filteredFlashcards.length === 0) return;
+            let newIndex;
+            do {
+                newIndex = Math.floor(Math.random() * filteredFlashcards.length);
+            } while (newIndex === currentCardIndex && filteredFlashcards.length > 1);
+            
+            currentCardIndex = newIndex;
+            renderCard(currentCardIndex);
+        }
+        
+        // === イベントリスナー ===
+        
+        groupSelect.addEventListener('change', filterGroup);
+
+        reviewModeButton.addEventListener('click', () => {
+            isReviewOnlyMode = !isReviewOnlyMode;
+            
+            if (isReviewOnlyMode) {
+                reviewModeButton.classList.add('active');
+                reviewModeButton.textContent = "★ すべての問題を表示";
+            } else {
+                reviewModeButton.classList.remove('active');
+                reviewModeButton.textContent = "★ 分からなかった問題のみ";
+            }
+            filterGroup();
+        });
+
+        // ★ 答えのテキスト表示ON/OFF切り替えイベント
+        toggleTextCheckbox.addEventListener('change', (e) => {
+            showAnswerText = e.target.checked;
+            renderCard(currentCardIndex); // 表示を即座に更新
+        });
+
+        nextButton.addEventListener('click', () => {
+             if (isRandomMode) {
+                goToRandomCard();
+            } else {
+                goToNextCard();
+            }
+        });
+        
+        prevButton.addEventListener('click', () => {
+            if (isRandomMode) {
+                goToRandomCard(); 
+            } else {
+                goToPrevCard();
+            }
+        });
+
+        randomButton.addEventListener('click', () => {
+            isRandomMode = !isRandomMode; 
+
+            if (isRandomMode) {
+                randomButton.textContent = "順序表示に戻る";
+                randomButton.classList.add('random-active');
+                prevButton.textContent = "別なカードを引く";
+                nextButton.textContent = "別なカードを引く";
+                goToRandomCard();
+            } else {
+                randomButton.textContent = "ランダムに表示";
+                randomButton.classList.remove('random-active');
+                prevButton.textContent = "前のカードへ";
+                nextButton.textContent = "次のカードへ";
+                renderCard(currentCardIndex); 
+            }
+        });
+
+        // アプリケーションの初期化
+        filterGroup(); 
+    </script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLDトレーニング【エッジ】</title>
+<style>
+  body { font-family: sans-serif; padding: 20px; }
+
+  /* カウンター表示 */
+  #counter {
+    font-size: 1.1em;
+    margin-bottom: 15px;
+    padding: 10px;
+    background: #f0f0f0;
+    border-radius: 8px;
+  }
+
+  .color-boxes { display: flex; gap: 10px; margin-bottom: 20px; }
+  .box {
+    width: 80px; height: 80px; border: 3px solid #333;
+    box-sizing: border-box;
+  }
+  .highlight { border: 8px solid black; }
+
+  .result { margin-top: 10px; font-size: 1.3em; }
+  .correct { color: green; }
+  .wrong { color: red; }
+
+  /* ひらがなボタン */
+  .btn-area { margin-top: 20px; }
+  .kana-btn {
+    width: 45px;
+    height: 35px;
+    font-size: 1.2em;
+    margin: 3px;
+  }
+</style>
+</head>
+<body>
+
+<h2>BLDトレーニング【エッジ】</h2>
+
+<!-- ★ カウンター -->
+<div id="counter">
+  出題数：<span id="qCount">0</span>　
+  正解数：<span id="cCount">0</span>　
+  正解率：<span id="rate">0%</span>
+</div>
+
+<!-- ★ 2色表示エリア -->
+<div class="color-boxes">
+  <div id="c1" class="box"></div>
+  <div id="c2" class="box"></div>
+</div>
+
+<button id="nextBtn">次の問題</button>
+
+<hr>
+
+<h3>ひらがなを選んで回答</h3>
+
+<!-- ★ ひらがなボタン 24個 -->
+<div class="btn-area" id="btnArea"></div>
+
+<div id="result" class="result"></div>
+
+<script>
+// --------------------------------------------
+// ★ 問題定義
+// --------------------------------------------
+const problems = [
+  { colors: ["白", "青"], target: "白", answer: "あ" },
+  { colors: ["白", "青"], target: "青", answer: "た" },
+  { colors: ["黄", "青"], target: "黄", answer: "い" },
+  { colors: ["黄", "青"], target: "青", answer: "ち" },
+  { colors: ["黄", "緑"], target: "黄", answer: "う" },
+  { colors: ["黄", "緑"], target: "緑", answer: "つ" },
+  { colors: ["白", "緑"], target: "白", answer: "え" },
+  { colors: ["白", "緑"], target: "緑", answer: "て" },
+  { colors: ["白", "オレンジ"], target: "白", answer: "か" },
+  { colors: ["白", "オレンジ"], target: "オレンジ", answer: "ま" },
+  { colors: ["青", "オレンジ"], target: "青", answer: "き" },
+  { colors: ["青", "オレンジ"], target: "オレンジ", answer: "み" },
+  { colors: ["黄", "オレンジ"], target: "黄", answer: "く" },
+  { colors: ["黄", "オレンジ"], target: "オレンジ", answer: "む" },
+  { colors: ["緑", "オレンジ"], target: "緑", answer: "け" },
+  { colors: ["緑", "オレンジ"], target: "オレンジ", answer: "め" },
+  { colors: ["青", "赤"], target: "青", answer: "し" },
+  { colors: ["青", "赤"], target: "赤", answer: "り" },
+  { colors: ["黄", "赤"], target: "黄", answer: "す" },
+  { colors: ["黄", "赤"], target: "赤", answer: "る" },
+  { colors: ["緑", "赤"], target: "緑", answer: "せ" },
+  { colors: ["緑", "赤"], target: "赤", answer: "れ" },
+];
+
+// 色 → CSS 色
+const colorMap = {
+  "白": "#ffffff",
+  "黄": "yellow",
+  "青": "blue",
+  "緑": "limegreen",
+  "赤": "firebrick",
+  "オレンジ": "darkorange",
+};
+
+let currentAnswer = "";
+
+// カウンター
+let qCount = 0;
+let cCount = 0;
+
+function updateCounter() {
+  document.getElementById("qCount").textContent = qCount;
+  document.getElementById("cCount").textContent = cCount;
+  const rate = qCount === 0 ? 0 : (cCount / qCount * 100).toFixed(1);
+  document.getElementById("rate").textContent = rate + "%";
+}
+
+// ----------------------
+// ★ 出題
+// ----------------------
+function showProblem() {
+  const p = problems[Math.floor(Math.random() * problems.length)];
+  currentAnswer = p.answer;
+
+  const boxes = [c1, c2];
+
+  // 色ランダム並び
+  const shuffled = [...p.colors].sort(() => Math.random() - 0.5);
+
+  // 色と枠
+  boxes.forEach((box, i) => {
+    const color = shuffled[i];
+    box.style.background = colorMap[color];
+    box.classList.remove("highlight");
+    if (color === p.target) box.classList.add("highlight");
+  });
+
+  // 結果クリア
+  document.getElementById("result").textContent = "";
+
+  // 出題数増加
+  qCount++;
+  updateCounter();
+}
+
+document.getElementById("nextBtn").onclick = showProblem;
+
+// ----------------------
+// ★ 回答処理
+// ----------------------
+function checkAnswer(kana) {
+  const result = document.getElementById("result");
+
+  if (kana === currentAnswer) {
+    result.textContent = "⭕ 正解！";
+    result.className = "result correct";
+    cCount++;
+  } else {
+    result.textContent = `❌ 不正解…　正解：${currentAnswer}`;
+    result.className = "result wrong";
+  }
+  updateCounter();
+}
+
+// ----------------------
+// ★ ひらがなボタン 24個を作成
+// ----------------------
+const kanaList = [
+  ["あ","か","さ","た", "ま", "ら"],
+  ["い","き","し","ち", "み", "り"],
+  ["う","く","す","つ", "む", "る"],
+  ["え","け","せ","て", "め", "れ"],
+];
+
+const btnArea = document.getElementById("btnArea");
+
+kanaList.forEach(row => {
+  row.forEach(k => {
+    const btn = document.createElement("button");
+    btn.textContent = k;
+    btn.className = "kana-btn";
+    btn.onclick = () => checkAnswer(k);
+    btnArea.appendChild(btn);
+  });
+  btnArea.appendChild(document.createElement("br"));
+});
+
+// 初回出題
+showProblem();
+</script>
+
+</body>
+</html>
