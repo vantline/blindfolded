@@ -3,10 +3,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import Header from '../components/Header';
 import KanaPad from '../components/KanaPad';
 import Piece from '../components/Piece';
-import { CORNER_PROBLEMS, EDGE_PROBLEMS, type CubeColor, type StickerProblem } from '../data/stickers';
+import { CORNER_PROBLEMS, EDGE_PROBLEMS, type StickerProblem } from '../data/stickers';
 import { db, loadThresholds, recordAnswer, submitBest, type TimeAttackMode } from '../db/db';
 import { gradeFromAnswer, type SpeedThresholds } from '../srs/scheduler';
-import { shuffle } from '../lib/util';
+import { layoutPiece, type PieceLayout } from '../lib/pieceLayout';
 
 const DURATION = 60_000;
 const PENALTY_MS = 700;
@@ -28,7 +28,7 @@ type Phase = 'select' | 'play' | 'result';
 export default function TimeAttack() {
   const [mode, setMode] = useState<TimeAttackMode>('edge');
   const [phase, setPhase] = useState<Phase>('select');
-  const [q, setQ] = useState<{ p: Q; order: CubeColor[]; start: number } | null>(null);
+  const [q, setQ] = useState<{ p: Q; layout: PieceLayout; start: number } | null>(null);
   const [score, setScore] = useState(0);
   const [misses, setMisses] = useState<Q[]>([]);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -44,7 +44,7 @@ export default function TimeAttack() {
   function nextQ(last?: Q) {
     const pool = POOLS[mode].filter((p) => p !== last);
     const p = pool[Math.floor(Math.random() * pool.length)];
-    setQ({ p, order: shuffle(p.colors), start: performance.now() });
+    setQ({ p, layout: layoutPiece(p.colors, p.target), start: performance.now() });
   }
 
   async function start() {
@@ -149,7 +149,7 @@ export default function TimeAttack() {
         {q && (
           <>
             <span className="badge">{q.p.mode === 'edge' ? 'エッジ' : 'コーナー'}</span>
-            <Piece colors={q.order} target={q.p.target} />
+            <Piece layout={q.layout} />
             <div className={`feedback ${wrong ? 'ng' : ''}`}>{wrong ? `❌ ${q.p.answer}` : `${(remain / 1000).toFixed(1)}秒`}</div>
           </>
         )}

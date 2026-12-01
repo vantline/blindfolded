@@ -2,14 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Header from '../components/Header';
 import KanaPad from '../components/KanaPad';
 import Piece from '../components/Piece';
-import { CORNER_PROBLEMS, EDGE_PROBLEMS, type CubeColor, type StickerProblem } from '../data/stickers';
+import { CORNER_PROBLEMS, EDGE_PROBLEMS, type StickerProblem } from '../data/stickers';
 import { loadStates, loadThresholds, recordAnswer } from '../db/db';
 import { gradeFromAnswer, pickNext, type PickReason, type SpeedThresholds, type SrsState } from '../srs/scheduler';
-import { REASON_LABEL, fmtSec, shuffle } from '../lib/util';
+import { REASON_LABEL, fmtSec } from '../lib/util';
+import { layoutPiece, type PieceLayout } from '../lib/pieceLayout';
 
 interface Current {
   problem: StickerProblem;
-  order: CubeColor[];
+  layout: PieceLayout;
   reason: PickReason;
   start: number;
 }
@@ -41,7 +42,7 @@ export default function StickerDrill({ mode }: { mode: 'edge' | 'corner' }) {
       if (!picked) return;
       const problem = problems.find((p) => p.answer === picked.id)!;
       setFb(null);
-      setCur({ problem, order: shuffle(problem.colors), reason: picked.reason, start: performance.now() });
+      setCur({ problem, layout: layoutPiece(problem.colors, problem.target), reason: picked.reason, start: performance.now() });
     },
     [problems],
   );
@@ -83,7 +84,7 @@ export default function StickerDrill({ mode }: { mode: 'edge' | 'corner' }) {
         {cur && (
           <>
             <span className={`badge badge-${cur.reason}`}>{REASON_LABEL[cur.reason]}</span>
-            <Piece colors={cur.order} target={cur.problem.target} />
+            <Piece layout={cur.layout} />
             <div className={`feedback ${fb ? (fb.correct ? 'ok' : 'ng') : ''}`}>
               {fb &&
                 (fb.correct ? (
