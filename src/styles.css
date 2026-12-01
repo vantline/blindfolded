@@ -350,12 +350,20 @@ input[type='number'] {
 
 .kana-pad {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: auto repeat(4, 1fr);
+  align-items: center;
   gap: 6px;
   user-select: none;
 }
+/* 「あ行」などの段ラベル（パッドとヒートマップで共通） */
+.kana-row-label {
+  padding-right: 2px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
 .kana {
-  height: 52px;
+  height: 46px;
   font-size: 1.35rem;
   border-radius: 12px;
   border: 1.5px solid var(--line);
@@ -644,6 +652,8 @@ input[type='number'] {
 }
 .heatmap {
   display: grid;
+  grid-template-columns: auto repeat(4, 1fr);
+  align-items: center;
   gap: 4px;
 }
 .heat-cell {

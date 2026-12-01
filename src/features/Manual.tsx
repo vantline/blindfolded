@@ -3,7 +3,6 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import Header from '../components/Header';
 import Piece from '../components/Piece';
 import { Modal, Segmented, Tabs } from '../components/ui';
-import { KANA_ROWS } from '../data/kana';
 import { letterPairs, type LetterPair } from '../data/letterpairs';
 import { CORNER_PROBLEMS, EDGE_PROBLEMS, type StickerProblem } from '../data/stickers';
 import { db, toggleStar } from '../db/db';
@@ -15,7 +14,6 @@ import { srsKey } from '../srs/scheduler';
 type Tab = 'scheme' | 'lp';
 type Kind = 'edge' | 'corner';
 
-const KANA_ORDER = KANA_ROWS.flat();
 const GROUPS = ['すべて', ...new Set(letterPairs.map((c) => c.group))];
 const BUFFER: Record<Kind, string> = {
   edge: 'バッファは 白・赤（さ・ら）',
@@ -38,13 +36,8 @@ function topLayout(p: StickerProblem): PieceLayout {
 function SchemeTab() {
   const [kind, setKind] = useState<Kind>(() => readPref('manual:kind', 'edge'));
   const [open, setOpen] = useState<StickerProblem | null>(null);
-  const problems = useMemo(
-    () =>
-      [...(kind === 'edge' ? EDGE_PROBLEMS : CORNER_PROBLEMS)].sort(
-        (a, b) => KANA_ORDER.indexOf(a.answer) - KANA_ORDER.indexOf(b.answer),
-      ),
-    [kind],
-  );
+  // stickers.ts の並び（あ・た・い・ち… / い・き・み・う…）のまま見せる
+  const problems = kind === 'edge' ? EDGE_PROBLEMS : CORNER_PROBLEMS;
 
   return (
     <>

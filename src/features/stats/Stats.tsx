@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Header from '../../components/Header';
 import { Tabs } from '../../components/ui';
-import { KANA_GOJUON, KANA_ROWS } from '../../data/kana';
+import { KANA_GOJUON, KANA_GROUPS } from '../../data/kana';
 import { letterPairs } from '../../data/letterpairs';
 import { CORNER_PROBLEMS, EDGE_PROBLEMS } from '../../data/stickers';
 import { db, dayKey, resetRecords } from '../../db/db';
@@ -11,7 +11,6 @@ import { readPref, writePref } from '../../lib/prefs';
 import type { Mode } from '../../srs/scheduler';
 import { analyze, heatColor, type ItemStat } from './analyze';
 
-const KANA = KANA_ROWS.flat();
 const pct = (r: number | null) => (r === null ? '-' : `${Math.round(r * 100)}%`);
 const sec = (ms: number | null) => (ms === null ? '-' : `${(ms / 1000).toFixed(1)}秒`);
 
@@ -31,16 +30,21 @@ function itemLabel(mode: Mode, itemId: string): string {
 function KanaHeatmap({ mode, byItem }: { mode: 'edge' | 'corner'; byItem: Map<string, ItemStat> }) {
   const used = new Set((mode === 'edge' ? EDGE_PROBLEMS : CORNER_PROBLEMS).map((p) => p.answer));
   return (
-    <div className="heatmap" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}>
-      {KANA.map((k) => {
-        const s = byItem.get(k);
-        return (
-          <div key={k} className={`heat-cell ${used.has(k) ? '' : 'off'}`} style={{ background: heatColor(s) }}>
-            <b>{k}</b>
-            <small>{s ? pct(s.ok / s.n) : '-'}</small>
-          </div>
-        );
-      })}
+    <div className="heatmap">
+      {KANA_GROUPS.map((g) => (
+        <Fragment key={g.label}>
+          <span className="kana-row-label">{g.label}</span>
+          {g.kana.map((k) => {
+            const s = byItem.get(k);
+            return (
+              <div key={k} className={`heat-cell ${used.has(k) ? '' : 'off'}`} style={{ background: heatColor(s) }}>
+                <b>{k}</b>
+                <small>{s ? pct(s.ok / s.n) : '-'}</small>
+              </div>
+            );
+          })}
+        </Fragment>
+      ))}
     </div>
   );
 }
