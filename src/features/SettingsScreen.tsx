@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Header from '../components/Header';
 import { letterPairs } from '../data/letterpairs';
-import { DEFAULT_SETTINGS, exportAll, importAll, loadSettings, resetAll, saveSetting, type Settings } from '../db/db';
+import { DEFAULT_SETTINGS, exportAll, importAll, loadSettings, saveSetting, type Settings } from '../db/db';
 import { imageUrl } from '../lib/util';
 
 const IMAGE_CACHE = 'lp-images'; // vite.config.ts の runtimeCaching と同じ名前
@@ -48,7 +48,7 @@ export default function SettingsScreen() {
     };
     await Promise.all(Array.from({ length: 6 }, worker));
     setCached(await countCached());
-    setMsg(failed ? `${failed}件失敗しました。通信状況を確認してもう一度試してください` : '画像の保存が完了しました');
+    setMsg(failed ? `${failed}件失敗した。通信状況を確認してもう一度試して` : '画像の保存が終わった');
   }
 
   async function doExport() {
@@ -62,29 +62,26 @@ export default function SettingsScreen() {
   }
 
   async function doImport(file: File) {
+    if (!confirm('今の記録をバックアップの内容で置き換える。よろしい？')) return;
     try {
       await importAll(JSON.parse(await file.text()));
       setS(await loadSettings());
-      setMsg('バックアップから復元しました');
+      setMsg('バックアップから復元した');
     } catch (e) {
-      setMsg(`復元に失敗しました: ${(e as Error).message}`);
+      setMsg(`復元できなかった: ${(e as Error).message}`);
     }
   }
 
-  async function doReset() {
-    if (!confirm('回答履歴・復習スケジュール・★・自己ベストをすべて消します。元に戻せません。よろしいですか？')) return;
-    await resetAll();
-    setMsg('学習データを消去しました');
-  }
+  const busy = !!dl && dl.done + dl.failed < imageUrls.length;
 
   return (
     <div className="screen">
       <Header title="設定" />
-      <main className="settings">
+      <div className="settings">
         <section>
           <h2>レターペア</h2>
           <label className="row">
-            <span>答えの単語を表示</span>
+            <span>めくったときに単語も表示</span>
             <input type="checkbox" checked={s.showWord} onChange={(e) => update('showWord', e.target.checked)} />
           </label>
           <label className="row">
@@ -101,32 +98,33 @@ export default function SettingsScreen() {
 
         <section>
           <h2>オフライン</h2>
-          <p className="muted small">
-            画像 {cached} / {imageUrls.length} 枚を端末に保存済み（全部で約11MB）
+          <p className="note" style={{ textAlign: 'left', marginBottom: 10 }}>
+            画像 {cached} / {imageUrls.length} 枚をこの端末に保存済み（全部で約11MB）
           </p>
-          <button className="primary" onClick={downloadImages} disabled={!!dl && dl.done + dl.failed < imageUrls.length}>
-            {dl && dl.done + dl.failed < imageUrls.length
-              ? `保存中… ${dl.done + dl.failed} / ${imageUrls.length}`
-              : '全画像を保存する'}
+          <button className="btn primary" onClick={downloadImages} disabled={busy}>
+            {busy ? `保存中… ${dl!.done + dl!.failed} / ${imageUrls.length}` : '全画像を保存する'}
           </button>
         </section>
 
         <section>
-          <h2>データ</h2>
+          <h2>バックアップ</h2>
           <div className="btn-col">
-            <button onClick={doExport}>バックアップを書き出す（JSON）</button>
-            <label className="file-btn">
-              バックアップから復元
-              <input type="file" accept="application/json" onChange={(e) => e.target.files?.[0] && doImport(e.target.files[0])} />
-            </label>
-            <button className="danger" onClick={doReset}>
-              学習データを消去
+            <button className="btn" onClick={doExport}>
+              記録を書き出す（JSON）
             </button>
+            <label className="btn file-btn">
+              バックアップから復元
+              <input
+                type="file"
+                accept="application/json"
+                onChange={(e) => e.target.files?.[0] && doImport(e.target.files[0])}
+              />
+            </label>
           </div>
         </section>
 
         {msg && <p className="toast">{msg}</p>}
-      </main>
+      </div>
     </div>
   );
 }

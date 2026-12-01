@@ -22,6 +22,10 @@ export interface AnswerLog {
   /** YYYY-MM-DD（ローカル日付） */
   day: string;
   source: 'drill' | 'timeattack';
+  /** 実際の回答（エッジ／コーナーは押したかな、レターペアは自己評価） */
+  answer?: string;
+  /** 1セットごとのID */
+  sessionId?: string;
 }
 
 export interface Star {
@@ -81,6 +85,8 @@ export async function recordAnswer(args: {
   grade: Grade;
   ms: number;
   source?: AnswerLog['source'];
+  answer?: string;
+  sessionId?: string;
 }): Promise<SrsState> {
   const now = Date.now();
   return db.transaction('rw', db.logs, db.srs, async () => {
@@ -93,6 +99,8 @@ export async function recordAnswer(args: {
       at: now,
       day: dayKey(now),
       source: args.source ?? 'drill',
+      answer: args.answer,
+      sessionId: args.sessionId,
     });
     const key = srsKey(args.mode, args.itemId);
     const prev = (await db.srs.get(key)) ?? newState(args.mode, args.itemId, now);
@@ -189,14 +197,6 @@ export async function migrateLegacyStars() {
   }
 }
 
-// ---- タイムアタック ----
-export async function submitBest(mode: TimeAttackMode, score: number): Promise<boolean> {
-  if (score <= 0) return false;
-  const prev = await db.bests.get(mode);
-  if (prev && prev.score >= score) return false;
-  await db.bests.put({ mode, score, at: Date.now() });
-  return true;
-}
 
 // ---- エクスポート / インポート ----
 export async function exportAll() {
@@ -224,8 +224,9 @@ export async function importAll(data: Awaited<ReturnType<typeof exportAll>>) {
   });
 }
 
-export async function resetAll() {
-  await db.transaction('rw', [db.logs, db.srs, db.stars, db.bests], async () => {
-    await Promise.all([db.logs.clear(), db.srs.clear(), db.stars.clear(), db.bests.clear()]);
+/** 回答の記録と復習スケジュールを消す（★は自分で選んだものなので残す） */
+export async function resetRecords() {
+  await db.transaction('rw', [db.logs, db.srs, db.bests], async () => {
+    await Promise.all([db.logs.clear(), db.srs.clear(), db.bests.clear()]);
   });
 }

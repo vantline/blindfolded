@@ -1,0 +1,172 @@
+import { useMemo, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import Header from '../components/Header';
+import Piece from '../components/Piece';
+import { Modal, Segmented, Tabs } from '../components/ui';
+import { KANA_ROWS } from '../data/kana';
+import { letterPairs, type LetterPair } from '../data/letterpairs';
+import { CORNER_PROBLEMS, EDGE_PROBLEMS, type StickerProblem } from '../data/stickers';
+import { db, toggleStar } from '../db/db';
+import { layoutPiece, type PieceLayout } from '../lib/pieceLayout';
+import { imageUrl } from '../lib/util';
+import { readPref, writePref } from '../lib/prefs';
+import { srsKey } from '../srs/scheduler';
+
+type Tab = 'scheme' | 'lp';
+type Kind = 'edge' | 'corner';
+
+const KANA_ORDER = KANA_ROWS.flat();
+const GROUPS = ['すべて', ...new Set(letterPairs.map((c) => c.group))];
+const BUFFER: Record<Kind, string> = {
+  edge: 'バッファは 白・赤（さ・ら）',
+  corner: 'バッファは 白・青・オレンジ（あ・か・ま）',
+};
+
+/** 一覧では、問われている面が上に来る向きで描く */
+function topLayout(p: StickerProblem): PieceLayout {
+  for (const r of [0, 0.34, 0.67]) {
+    for (const s of [0, 0.6]) {
+      const vals = [r, s];
+      let i = 0;
+      const l = layoutPiece(p.colors, p.target, () => vals[i++ % 2]);
+      if (l.target === 'top') return l;
+    }
+  }
+  return layoutPiece(p.colors, p.target);
+}
+
+function SchemeTab() {
+  const [kind, setKind] = useState<Kind>(() => readPref('manual:kind', 'edge'));
+  const [open, setOpen] = useState<StickerProblem | null>(null);
+  const problems = useMemo(
+    () =>
+      [...(kind === 'edge' ? EDGE_PROBLEMS : CORNER_PROBLEMS)].sort(
+        (a, b) => KANA_ORDER.indexOf(a.answer) - KANA_ORDER.indexOf(b.answer),
+      ),
+    [kind],
+  );
+
+  return (
+    <>
+      <Segmented
+        label="パーツの種類"
+        value={kind}
+        options={[
+          { value: 'edge', label: 'エッジ' },
+          { value: 'corner', label: 'コーナー' },
+        ]}
+        onChange={(v) => {
+          setKind(v);
+          writePref('manual:kind', v);
+        }}
+      />
+      <div className="manual-grid">
+        {problems.map((p) => (
+          <button key={p.answer} className="manual-card" onClick={() => setOpen(p)}>
+            <Piece layout={topLayout(p)} />
+            <span className="kana-big">{p.answer}</span>
+            <span className="colors">
+              {p.colors.join('・')} の {p.target}
+            </span>
+          </button>
+        ))}
+      </div>
+      <p className="note">
+        上の面（矢印の面）の文字。{BUFFER[kind]}。
+        <br />
+        配色は 上:白 下:黄 前:緑 後:青 右:赤 左:オレンジ。タップすると詳しく見られる
+      </p>
+
+      {open && (
+        <Modal title={`「${open.answer}」の面`} onClose={() => setOpen(null)}>
+          <div className="modal-body">
+            <Piece layout={topLayout(open)} />
+            <p className="lp-word">
+              {open.colors.join('・')} の {open.target} → {open.answer}
+            </p>
+            <p className="note">
+              同じパーツの他の面：
+              {(kind === 'edge' ? EDGE_PROBLEMS : CORNER_PROBLEMS)
+                .filter((q) => q !== open && q.colors.every((c) => open.colors.includes(c)))
+                .map((q) => `${q.target}→${q.answer}`)
+                .join('、') || 'なし'}
+            </p>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+function LetterPairTab() {
+  const [group, setGroup] = useState(() => readPref('manual:group', 'あ行'));
+  const [open, setOpen] = useState<LetterPair | null>(null);
+  const stars = useLiveQuery(() => db.stars.where('mode').equals('lp').primaryKeys(), [], [] as string[]);
+  const starSet = useMemo(() => new Set(stars), [stars]);
+  const list = letterPairs.filter((c) => group === 'すべて' || c.group === group);
+
+  return (
+    <>
+      <div className="filter-row">
+        <select
+          value={group}
+          aria-label="表示する行"
+          onChange={(e) => {
+            setGroup(e.target.value);
+            writePref('manual:group', e.target.value);
+          }}
+        >
+          {GROUPS.map((g) => (
+            <option key={g}>{g}</option>
+          ))}
+        </select>
+      </div>
+      <div className="lp-list">
+        {list.map((c) => (
+          <button key={c.id} className="lp-cell" onClick={() => setOpen(c)}>
+            <b>{c.pair}</b>
+            <span>
+              {starSet.has(srsKey('lp', c.id)) ? '★ ' : ''}
+              {c.word}
+            </span>
+          </button>
+        ))}
+      </div>
+      <p className="note">{list.length}ペア。タップすると画像が見られる</p>
+
+      {open && (
+        <Modal title={open.pair} onClose={() => setOpen(null)}>
+          <div className="modal-body">
+            <img src={imageUrl(open.image)} alt={open.word} style={{ maxWidth: '100%', maxHeight: 260 }} />
+            <p className="lp-word">{open.word}</p>
+            <button className="btn" onClick={() => void toggleStar('lp', open.id)}>
+              {starSet.has(srsKey('lp', open.id)) ? '★を外す' : '★をつける'}
+            </button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+export default function Manual() {
+  const [tab, setTab] = useState<Tab>(() => readPref('manual:tab', 'scheme'));
+
+  return (
+    <div className="screen">
+      <Header title="マニュアル" />
+      <Tabs
+        value={tab}
+        options={[
+          { value: 'scheme', label: '文字の割り当て' },
+          { value: 'lp', label: 'レターペア' },
+        ]}
+        onChange={(v) => {
+          setTab(v);
+          writePref('manual:tab', v);
+        }}
+      />
+      {tab === 'scheme' ? <SchemeTab /> : <LetterPairTab />}
+    </div>
+  );
+}

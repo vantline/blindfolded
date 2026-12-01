@@ -1,38 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useRoute } from './router';
 import Home from './features/Home';
-import StickerDrill from './features/StickerDrill';
-import LetterPairDrill from './features/LetterPairDrill';
-import TimeAttack from './features/TimeAttack';
+import Play from './features/play/Play';
+import Manual from './features/Manual';
+import Stats from './features/stats/Stats';
 import SettingsScreen from './features/SettingsScreen';
-
-export type Route = '' | 'edge' | 'corner' | 'lp' | 'ta' | 'settings';
-
-const readRoute = (): Route => (location.hash.replace(/^#\/?/, '') as Route) || '';
-
-export function go(route: Route) {
-  location.hash = `#/${route}`;
-}
+import About from './features/About';
 
 export default function App() {
-  const [route, setRoute] = useState<Route>(readRoute);
+  const route = useRoute();
 
-  useEffect(() => {
-    const onHash = () => setRoute(readRoute());
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
-  }, []);
-
-  switch (route) {
-    case 'edge':
-      return <StickerDrill key="edge" mode="edge" />;
-    case 'corner':
-      return <StickerDrill key="corner" mode="corner" />;
-    case 'lp':
-      return <LetterPairDrill />;
-    case 'ta':
-      return <TimeAttack />;
+  switch (route.name) {
+    case 'play':
+      // モードが変わったら作り直す
+      return <Play key={route.mode} mode={route.mode} />;
+    case 'manual':
+      return <Manual />;
+    case 'stats':
+      return <Stats />;
     case 'settings':
       return <SettingsScreen />;
+    case 'about':
+      return <About />;
     default:
       return <Home />;
   }
