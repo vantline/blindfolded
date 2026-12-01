@@ -240,12 +240,6 @@ input[type='number'] {
   color: var(--ink);
   border: 1.5px solid var(--line);
 }
-.menu-badge {
-  font-size: 0.72rem;
-  font-weight: 500;
-  opacity: 0.85;
-}
-
 /* ---- 練習：開始前 ---- */
 .ready {
   flex: 1;

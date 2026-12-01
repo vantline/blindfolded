@@ -178,7 +178,7 @@ export default function Stats() {
   const [mode, setMode] = useState<Mode>(() => readPref('stats:mode', 'edge'));
 
   async function reset() {
-    if (!confirm('回答の記録と復習スケジュールをすべて消す。元には戻せない。よろしい？')) return;
+    if (!confirm('回答の記録と苦手の情報をすべて消す。元には戻せない。よろしい？')) return;
     await resetRecords();
   }
 

@@ -1,24 +1,6 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { MODE_LIST } from '../modes';
-import { db } from '../db/db';
-import type { Mode } from '../srs/scheduler';
-
-/** モードごとの「復習待ち」件数 */
-async function dueCounts(): Promise<Record<Mode, number>> {
-  const now = Date.now();
-  const count = (mode: Mode) =>
-    db.srs
-      .where('mode')
-      .equals(mode)
-      .filter((s) => s.due <= now)
-      .count();
-  const [edge, corner, lp] = await Promise.all([count('edge'), count('corner'), count('lp')]);
-  return { edge, corner, lp };
-}
 
 export default function Home() {
-  const due = useLiveQuery(dueCounts, []);
-
   return (
     <div className="screen home">
       <header className="home-header">
@@ -33,7 +15,6 @@ export default function Home() {
           {MODE_LIST.map((m) => (
             <a key={m.id} className="menu-btn read" href={`#/play/${m.id}`}>
               {m.name}
-              {!!due?.[m.id] && <span className="menu-badge">復習 {due[m.id]}</span>}
             </a>
           ))}
         </div>

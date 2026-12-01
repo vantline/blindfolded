@@ -224,7 +224,7 @@ export async function importAll(data: Awaited<ReturnType<typeof exportAll>>) {
   });
 }
 
-/** 回答の記録と復習スケジュールを消す（★は自分で選んだものなので残す） */
+/** 回答の記録と苦手の情報（SRS状態）を消す（★は自分で選んだものなので残す） */
 export async function resetRecords() {
   await db.transaction('rw', [db.logs, db.srs, db.bests], async () => {
     await Promise.all([db.logs.clear(), db.srs.clear(), db.bests.clear()]);

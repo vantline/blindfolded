@@ -4,7 +4,6 @@ import {
   MIN,
   gradeFromAnswer,
   newState,
-  pickNext,
   review,
   speedThresholds,
   type SrsState,
@@ -65,35 +64,5 @@ describe('speed', () => {
     expect(gradeFromAnswer(true, 500, t)).toBe(3);
     expect(gradeFromAnswer(true, 2000, t)).toBe(2);
     expect(gradeFromAnswer(true, 3500, t)).toBe(1);
-  });
-});
-
-describe('pickNext', () => {
-  const ids = ['a', 'b', 'c'];
-  const first = () => 0;
-
-  it('期限切れを最優先する', () => {
-    const states = new Map<string, SrsState>([
-      ['a', { ...newState('edge', 'a', T0), due: T0 + DAY }],
-      ['b', { ...newState('edge', 'b', T0), due: T0 - MIN }],
-    ]);
-    expect(pickNext(ids, states, { now: T0, newRemaining: 5, random: first })).toEqual({ id: 'b', reason: 'due' });
-  });
-
-  it('期限切れがなければ新規、上限0なら苦手順', () => {
-    const states = new Map<string, SrsState>([
-      ['a', { ...newState('edge', 'a', T0), due: T0 + DAY, lapses: 0 }],
-      ['b', { ...newState('edge', 'b', T0), due: T0 + DAY, lapses: 3 }],
-    ]);
-    expect(pickNext(ids, states, { now: T0, newRemaining: 1, random: first })).toEqual({ id: 'c', reason: 'new' });
-    expect(pickNext(ids, states, { now: T0, newRemaining: 0, random: first })).toEqual({ id: 'b', reason: 'weak' });
-  });
-
-  it('直前のアイテムは避ける', () => {
-    const states = new Map<string, SrsState>([
-      ['a', { ...newState('edge', 'a', T0), due: T0 - 2 * MIN }],
-      ['b', { ...newState('edge', 'b', T0), due: T0 - MIN }],
-    ]);
-    expect(pickNext(ids, states, { now: T0, newRemaining: 0, lastId: 'a', random: first })?.id).toBe('b');
   });
 });
