@@ -5,3 +5,6 @@ export const KANA_ROWS: string[][] = [
   ['う', 'く', 'す', 'つ', 'む', 'る'],
   ['え', 'け', 'せ', 'て', 'め', 'れ'],
 ];
+
+/** 五十音順（あいうえ かきくけ …） */
+export const KANA_GOJUON: string[] = KANA_ROWS[0].flatMap((_, col) => KANA_ROWS.map((row) => row[col]));

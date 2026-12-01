@@ -667,14 +667,19 @@ input[type='number'] {
 }
 .lp-matrix {
   display: grid;
-  grid-template-columns: 20px repeat(24, 1fr);
+  /* minmax(0, 1fr) で文字の幅に引っぱられず、画面幅に収める */
+  grid-template-columns: 12px repeat(24, minmax(0, 1fr));
   gap: 1px;
-  font-size: 0.55rem;
+  width: 100%;
+  min-width: 0;
+  font-size: 0.5rem;
   text-align: center;
 }
 .lp-matrix .hd {
+  min-width: 0;
+  overflow: hidden;
   color: var(--ink-soft);
-  line-height: 14px;
+  line-height: 12px;
 }
 .lp-matrix .c {
   aspect-ratio: 1;

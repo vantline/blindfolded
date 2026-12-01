@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Header from '../../components/Header';
 import { Tabs } from '../../components/ui';
-import { KANA_ROWS } from '../../data/kana';
+import { KANA_GOJUON, KANA_ROWS } from '../../data/kana';
 import { letterPairs } from '../../data/letterpairs';
 import { CORNER_PROBLEMS, EDGE_PROBLEMS } from '../../data/stickers';
 import { db, dayKey, resetRecords } from '../../db/db';
@@ -50,15 +50,15 @@ function PairMatrix({ byItem }: { byItem: Map<string, ItemStat> }) {
   return (
     <div className="lp-matrix" aria-label="ペアごとの正答率（行が1文字目、列が2文字目）">
       <span />
-      {KANA.map((k) => (
+      {KANA_GOJUON.map((k) => (
         <span key={k} className="hd">
           {k}
         </span>
       ))}
-      {KANA.map((a) => (
+      {KANA_GOJUON.map((a) => (
         <div key={a} style={{ display: 'contents' }}>
           <span className="hd">{a}</span>
-          {KANA.map((b) => {
+          {KANA_GOJUON.map((b) => {
             const c = LP_BY_PAIR.get(a + b);
             if (!c) return <span key={b} className="c self" />;
             const s = byItem.get(c.id);
