@@ -3,8 +3,6 @@ import { weakness, type SrsState } from './scheduler';
 export interface BuildSetOptions {
   /** 1セットの問題数 */
   count: number;
-  /** 今日あと何問の新規を出してよいか（レターペア用。上限なしは Infinity） */
-  newRemaining: number;
   /** 苦手を多めに出す */
   weakFirst: boolean;
   random?: () => number;
@@ -69,19 +67,10 @@ export function buildSet(itemIds: string[], states: Map<string, SrsState>, opts:
   const rnd = opts.random ?? Math.random;
   const n = Math.min(opts.count, itemIds.length);
 
-  // 新規の上限を超える未出題は外す。ただし問題数に足りないときは戻す
-  const fresh = shuffled(
-    itemIds.filter((id) => !states.has(id)),
-    rnd,
-  );
-  const allowedFresh = fresh.slice(0, Math.max(0, opts.newRemaining));
-  let pool = [...itemIds.filter((id) => states.has(id)), ...allowedFresh];
-  if (pool.length < n) pool = [...pool, ...fresh.slice(allowedFresh.length, allowedFresh.length + n - pool.length)];
-
-  const weights = itemWeights(pool, states, { weakFirst: opts.weakFirst, random: rnd });
+  const weights = itemWeights(itemIds, states, { weakFirst: opts.weakFirst, random: rnd });
 
   // 重みつきの非復元抽出（Efraimidis–Spirakis）：u^(1/w) の大きい順に取る
-  return pool
+  return itemIds
     .map((id) => ({ id, key: Math.pow(Math.max(rnd(), 1e-12), 1 / weights.get(id)!) }))
     .sort((a, b) => b.key - a.key)
     .slice(0, n)

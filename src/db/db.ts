@@ -128,16 +128,6 @@ export async function loadThresholds(mode: Mode): Promise<SpeedThresholds> {
   return speedThresholds(recent.map((l) => l.ms));
 }
 
-/** 今日初めて出題したアイテム数 */
-export async function newIntroducedToday(mode: Mode): Promise<number> {
-  const sod = startOfDay(Date.now());
-  return db.srs
-    .where('mode')
-    .equals(mode)
-    .filter((s) => s.firstSeen >= sod)
-    .count();
-}
-
 /** 今日を含めて何日連続で練習しているか */
 export async function currentStreak(): Promise<number> {
   const days = new Set((await db.logs.orderBy('day').uniqueKeys()) as string[]);
@@ -154,12 +144,10 @@ export async function currentStreak(): Promise<number> {
 // ---- 設定 ----
 export interface Settings {
   showWord: boolean;
-  lpNewPerDay: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   showWord: true,
-  lpNewPerDay: 20,
 };
 
 export async function loadSettings(): Promise<Settings> {

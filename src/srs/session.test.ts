@@ -16,26 +16,27 @@ function seeded(seed: number) {
 
 describe('buildSet', () => {
   it('問題数どおりで、同じ問題を重ねない', () => {
-    const set = buildSet(ids, new Map(), { count: 10, newRemaining: Infinity, weakFirst: false });
+    const set = buildSet(ids, new Map(), { count: 10, weakFirst: false });
     expect(set).toHaveLength(10);
     expect(new Set(set).size).toBe(10);
   });
 
   it('項目が問題数より少なければ全部出す', () => {
-    const set = buildSet(ids.slice(0, 3), new Map(), { count: 10, newRemaining: Infinity, weakFirst: false });
+    const set = buildSet(ids.slice(0, 3), new Map(), { count: 10, weakFirst: false });
     expect([...set].sort()).toEqual(['i0', 'i1', 'i2']);
   });
 
-  it('新規の上限を守り、残りは既出から埋める', () => {
-    const states = new Map(ids.slice(0, 10).map((id) => st(id, {})));
-    const set = buildSet(ids, states, { count: 6, newRemaining: 2, weakFirst: false });
-    expect(set.filter((id) => !states.has(id)).length).toBeLessThanOrEqual(2);
-  });
-
-  it('既出が足りなければ、新規の上限を超えても埋める', () => {
-    const states = new Map([st('i0', {})]);
-    const set = buildSet(ids, states, { count: 5, newRemaining: 0, weakFirst: false });
-    expect(set).toHaveLength(5);
+  it('一度も出ていないものは、出たことのあるものより出やすい', () => {
+    // 500問中、10問だけ出題済み（以前よく間違えたものなど）
+    const many = Array.from({ length: 500 }, (_, i) => `p${i}`);
+    const states = new Map(many.slice(0, 10).map((id, i) => st(id, { lastSeen: T0 + i, lapses: 5, ease: 1.3 })));
+    const rnd = seeded(7);
+    let hits = 0;
+    for (let k = 0; k < 100; k++) {
+      hits += buildSet(many, states, { count: 10, weakFirst: false, random: rnd }).filter((id) => states.has(id)).length;
+    }
+    // 「苦手を多めに」がオフなら、出題済みの10問はほとんど出ない
+    expect(hits / 100).toBeLessThan(0.1);
   });
 
   it('続けて解くと、直前のセットに出たものは出にくい', () => {
@@ -44,7 +45,7 @@ describe('buildSet', () => {
     let overlap = 0;
     let prev: string[] = [];
     for (let k = 0; k < 200; k++) {
-      const set = buildSet(ids, states, { count: 10, newRemaining: Infinity, weakFirst: false, random: rnd });
+      const set = buildSet(ids, states, { count: 10, weakFirst: false, random: rnd });
       overlap += set.filter((id) => prev.includes(id)).length;
       set.forEach((id, i) => states.set(id, { ...newState('edge', id, T0), lastSeen: T0 + k * MIN + i }));
       prev = set;

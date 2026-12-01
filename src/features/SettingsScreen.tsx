@@ -84,16 +84,6 @@ export default function SettingsScreen() {
             <span>めくったときに単語も表示</span>
             <input type="checkbox" checked={s.showWord} onChange={(e) => update('showWord', e.target.checked)} />
           </label>
-          <label className="row">
-            <span>1日の新規カード数</span>
-            <input
-              type="number"
-              min={0}
-              max={540}
-              value={s.lpNewPerDay}
-              onChange={(e) => update('lpNewPerDay', Math.max(0, Number(e.target.value) || 0))}
-            />
-          </label>
         </section>
 
         <section>

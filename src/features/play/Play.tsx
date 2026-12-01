@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import Header from '../../components/Header';
 import { Segmented } from '../../components/ui';
 import { letterPairs } from '../../data/letterpairs';
-import { db, loadSettings, loadStates, loadThresholds, newIntroducedToday, recordAnswer } from '../../db/db';
+import { db, loadSettings, loadStates, loadThresholds, recordAnswer } from '../../db/db';
 import { MODES } from '../../modes';
 import { go } from '../../router';
 import { playJudge, unlockSound } from '../../lib/sound';
@@ -56,9 +56,7 @@ export default function Play({ mode }: { mode: Mode }) {
     }
 
     const [states, thresholds, settings] = await Promise.all([loadStates(mode), loadThresholds(mode), loadSettings()]);
-    const newRemaining =
-      mode === 'lp' && !starOnly ? settings.lpNewPerDay - (await newIntroducedToday('lp')) : Infinity;
-    const items = buildSet(pool, states, { count: def.count, newRemaining, weakFirst });
+    const items = buildSet(pool, states, { count: def.count, weakFirst });
 
     judged.current = new Set();
     setSession({ id: Date.now().toString(36), items, thresholds, showWord: settings.showWord });
