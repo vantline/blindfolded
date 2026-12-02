@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Header from '../components/Header';
 import Piece from '../components/Piece';
+import CubeNet from '../components/CubeNet';
 import { Modal, Segmented, Tabs } from '../components/ui';
+import { KANA_GOJUON } from '../data/kana';
 import { letterPairs, type LetterPair } from '../data/letterpairs';
 import { CORNER_PROBLEMS, EDGE_PROBLEMS, type StickerProblem } from '../data/stickers';
 import { db, toggleStar } from '../db/db';
@@ -16,8 +18,8 @@ type Kind = 'edge' | 'corner';
 
 const GROUPS = ['すべて', ...new Set(letterPairs.map((c) => c.group))];
 const BUFFER: Record<Kind, string> = {
-  edge: 'バッファは 白・赤（さ・ら）',
-  corner: 'バッファは 白・青・オレンジ（あ・か・ま）',
+  edge: 'バッファは 白・赤（い・ら）',
+  corner: 'バッファは 白・青・オレンジ（あ・ち・ま）',
 };
 
 /** 一覧では、問われている面が上に来る向きで描く */
@@ -36,8 +38,14 @@ function topLayout(p: StickerProblem): PieceLayout {
 function SchemeTab() {
   const [kind, setKind] = useState<Kind>(() => readPref('manual:kind', 'edge'));
   const [open, setOpen] = useState<StickerProblem | null>(null);
-  // stickers.ts の並び（あ・た・い・ち… / い・き・み・う…）のまま見せる
-  const problems = kind === 'edge' ? EDGE_PROBLEMS : CORNER_PROBLEMS;
+  const all = kind === 'edge' ? EDGE_PROBLEMS : CORNER_PROBLEMS;
+  // 一覧は五十音順（あいうえ かきくけ …）
+  const problems = useMemo(
+    () => [...all].sort((a, b) => KANA_GOJUON.indexOf(a.answer) - KANA_GOJUON.indexOf(b.answer)),
+    [all],
+  );
+  // 問題に出てこないかな＝バッファ
+  const buffer = useMemo(() => new Set(KANA_GOJUON.filter((k) => !all.some((p) => p.answer === k))), [all]);
 
   return (
     <>
@@ -53,6 +61,8 @@ function SchemeTab() {
           writePref('manual:kind', v);
         }}
       />
+      <CubeNet kind={kind} buffer={buffer} />
+      <p className="note">点線のマスはバッファ</p>
       <div className="manual-grid">
         {problems.map((p) => (
           <button key={p.answer} className="manual-card" onClick={() => setOpen(p)}>

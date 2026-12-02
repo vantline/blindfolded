@@ -563,6 +563,33 @@ input[type='number'] {
   gap: 8px;
   margin: 12px 0;
 }
+/* マニュアルの展開図（12列×9行） */
+.cube-net {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1px;
+  width: 100%;
+  margin: 12px 0 4px;
+}
+.net-cell {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  font-size: 0.85rem;
+  color: var(--ink);
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+.net-cell.blank {
+  background: #c8c8c8;
+}
+.net-cell.center {
+  font-weight: 700;
+}
+.net-cell.buffer {
+  border: 2px dashed rgba(0, 0, 0, 0.55);
+}
 .manual-card {
   background: var(--surface);
   border: 1.5px solid var(--line);
