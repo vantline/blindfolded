@@ -350,12 +350,15 @@ input[type='number'] {
 
 .kana-pad {
   display: grid;
-  grid-template-columns: auto repeat(4, 1fr);
+  /* 縦に あいうえ と並べ、行（あ行・か行…）を右から左へ */
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
   align-items: center;
   gap: 6px;
   user-select: none;
 }
-/* 「あ行」などの段ラベル（パッドとヒートマップで共通） */
+/* 「あ行」などの段ラベル（ヒートマップ） */
 .kana-row-label {
   padding-right: 2px;
   font-size: 0.78rem;
