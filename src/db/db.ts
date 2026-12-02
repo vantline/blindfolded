@@ -1,4 +1,4 @@
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type EntityTable, type Transaction } from 'dexie';
 import {
   newState,
   review,
@@ -9,7 +9,7 @@ import {
   type SpeedThresholds,
   type SrsState,
 } from '../srs/scheduler';
-import { remapKana } from '../data/kanaRemap';
+import { KANA_REMAP_2026_12, KANA_REVERT_2026_12, remapKana } from '../data/kanaRemap';
 
 export interface AnswerLog {
   id?: number;
@@ -65,28 +65,36 @@ db.version(1).stores({
   settings: 'key',
 });
 
+/** エッジ／コーナーの記録（ログと SRS 状態）のかなを表に沿って付け替える */
+async function migrateKana(tx: Transaction, table: Parameters<typeof remapKana>[2]) {
+  await tx
+    .table<AnswerLog>('logs')
+    .where('mode')
+    .anyOf('edge', 'corner')
+    .modify((l) => {
+      l.itemId = remapKana(l.mode, l.itemId, table)!;
+      l.answer = remapKana(l.mode, l.answer, table);
+    });
+  const srs = tx.table<SrsState, string>('srs');
+  const old = await srs.where('mode').anyOf('edge', 'corner').toArray();
+  await srs.bulkDelete(old.map((s) => s.key));
+  await srs.bulkPut(
+    old.map((s) => {
+      const itemId = remapKana(s.mode, s.itemId, table)!;
+      return { ...s, itemId, key: srsKey(s.mode, itemId) };
+    }),
+  );
+}
+
 // v2: エッジ／コーナーのかなの割り当て変更に合わせて、記録を新しいかなへ移す
 db.version(2)
   .stores({})
-  .upgrade(async (tx) => {
-    await tx
-      .table<AnswerLog>('logs')
-      .where('mode')
-      .anyOf('edge', 'corner')
-      .modify((l) => {
-        l.itemId = remapKana(l.mode, l.itemId)!;
-        l.answer = remapKana(l.mode, l.answer);
-      });
-    const srs = tx.table<SrsState, string>('srs');
-    const old = await srs.where('mode').anyOf('edge', 'corner').toArray();
-    await srs.bulkDelete(old.map((s) => s.key));
-    await srs.bulkPut(
-      old.map((s) => {
-        const itemId = remapKana(s.mode, s.itemId)!;
-        return { ...s, itemId, key: srsKey(s.mode, itemId) };
-      }),
-    );
-  });
+  .upgrade((tx) => migrateKana(tx, KANA_REMAP_2026_12));
+
+// v3: 割り当てを旧かなに戻したので、記録も旧かなへ戻す
+db.version(3)
+  .stores({})
+  .upgrade((tx) => migrateKana(tx, KANA_REVERT_2026_12));
 
 export function dayKey(t: number): string {
   const d = new Date(t);

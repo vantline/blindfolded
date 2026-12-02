@@ -20,8 +20,8 @@ type Kind = 'edge' | 'corner';
 
 const GROUPS = ['すべて', ...new Set(letterPairs.map((c) => c.group))];
 const BUFFER: Record<Kind, string> = {
-  edge: 'バッファは 白・赤（い・ら）',
-  corner: 'バッファは 白・青・オレンジ（あ・ち・ま）',
+  edge: 'バッファは 白・赤（さ・ら）',
+  corner: 'バッファは 白・青・オレンジ（あ・か・ま）',
 };
 
 /** エッジの交換手順とパリティ解消手順の表 */
