@@ -6,6 +6,7 @@ import CubeNet from '../components/CubeNet';
 import { Modal, Segmented, Tabs } from '../components/ui';
 import { KANA_GOJUON } from '../data/kana';
 import { EDGE_SETUPS, EDGE_SWAPS, PARITY } from '../data/edgeMethod';
+import { CORNER_SETUPS, CORNER_SWAP } from '../data/cornerMethod';
 import { letterPairs, type LetterPair } from '../data/letterpairs';
 import { CORNER_PROBLEMS, EDGE_PROBLEMS, type StickerProblem } from '../data/stickers';
 import { db, toggleStar } from '../db/db';
@@ -73,20 +74,47 @@ function EdgeAlgTables() {
   );
 }
 
-/** カードの説明。エッジはセットアップと交換、コーナーは色 */
+/** コーナーの交換手順の表 */
+function CornerAlgTable() {
+  return (
+    <section className="alg-section">
+      <h3>コーナー交換手順</h3>
+      <table className="alg-table">
+        <thead>
+          <tr>
+            <th>交換</th>
+            <th>手順</th>
+            <th>回転記号</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className="nowrap">{CORNER_SWAP.swap}</td>
+            <td>
+              {CORNER_SWAP.name}({CORNER_SWAP.short})
+            </td>
+            <td className="moves">{CORNER_SWAP.moves}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="note alg-note">※{CORNER_SWAP.note}</p>
+    </section>
+  );
+}
+
+/** カードの説明。エッジはセットアップと交換、コーナーはセットアップだけ */
 function CardDesc({ kind, p }: { kind: Kind; p: StickerProblem }) {
-  const m = kind === 'edge' ? EDGE_SETUPS[p.answer] : undefined;
-  if (!m)
-    return (
-      <span className="colors">
-        {p.colors.join('・')} の {p.target}
-      </span>
-    );
+  if (kind === 'corner') {
+    const setup = CORNER_SETUPS[p.answer];
+    return <span className="colors">{setup === undefined ? '' : setup || '-'}</span>;
+  }
+  const m = EDGE_SETUPS[p.answer];
+  if (!m) return null;
   return (
     <span className="colors">
-      セットアップ：{m.setup || '-'}
+      {m.setup || '-'}
       <br />
-      交換：{EDGE_SWAPS[m.swap].name}
+      {m.swap}
     </span>
   );
 }
@@ -132,7 +160,7 @@ function SchemeTab() {
       />
       <CubeNet kind={kind} buffer={buffer} />
       <p className="note">点線のマスはバッファ</p>
-      {kind === 'edge' && <EdgeAlgTables />}
+      {kind === 'edge' ? <EdgeAlgTables /> : <CornerAlgTable />}
       <div className="manual-grid">
         {problems.map((p) => (
           <button key={p.answer} className="manual-card" onClick={() => setOpen(p)}>
@@ -145,6 +173,18 @@ function SchemeTab() {
       <p className="note">
         上の面（矢印の面）の文字。{BUFFER[kind]}。
         <br />
+        {kind === 'edge' && (
+          <>
+            かなの下の1行目はセットアップ、2行目は交換手順（略称）。
+            <br />
+          </>
+        )}
+        {kind === 'corner' && (
+          <>
+            かなの下はセットアップ。
+            <br />
+          </>
+        )}
         配色は 上:白 下:黄 前:緑 後:青 右:赤 左:オレンジ。タップすると詳しく見られる
       </p>
 
@@ -161,6 +201,17 @@ function SchemeTab() {
                   {EDGE_SWAPS[EDGE_SETUPS[open.answer].swap].name}
                   <br />
                   <span className="moves">{EDGE_SWAPS[EDGE_SETUPS[open.answer].swap].moves}</span>
+                </dd>
+              </dl>
+            ) : kind === 'corner' && open.answer in CORNER_SETUPS ? (
+              <dl className="setup-detail">
+                <dt>セットアップ</dt>
+                <dd>{CORNER_SETUPS[open.answer] || '-'}</dd>
+                <dt>交換</dt>
+                <dd>
+                  {CORNER_SWAP.name}
+                  <br />
+                  <span className="moves">{CORNER_SWAP.moves}</span>
                 </dd>
               </dl>
             ) : (

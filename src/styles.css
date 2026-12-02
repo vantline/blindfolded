@@ -616,6 +616,10 @@ input[type='number'] {
   font-weight: 600;
   white-space: nowrap;
 }
+.alg-note {
+  margin: 4px 0 0;
+  text-align: left;
+}
 .alg-table .nowrap {
   white-space: nowrap;
 }

@@ -21,3 +21,10 @@ describe('エッジのセットアップ表', () => {
     expect(Object.keys(EDGE_SETUPS).sort()).toEqual(EDGE_PROBLEMS.map((p) => p.answer).sort());
   });
 });
+
+describe('コーナーのセットアップ表', () => {
+  it('バッファ以外の全コーナーにセットアップがある', async () => {
+    const { CORNER_SETUPS } = await import('../data/cornerMethod');
+    expect(Object.keys(CORNER_SETUPS).sort()).toEqual(CORNER_PROBLEMS.map((p) => p.answer).sort());
+  });
+});
