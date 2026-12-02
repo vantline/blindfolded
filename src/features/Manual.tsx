@@ -5,6 +5,7 @@ import Piece from '../components/Piece';
 import CubeNet from '../components/CubeNet';
 import { Modal, Segmented, Tabs } from '../components/ui';
 import { KANA_GOJUON } from '../data/kana';
+import { EDGE_SETUPS, EDGE_SWAPS, PARITY } from '../data/edgeMethod';
 import { letterPairs, type LetterPair } from '../data/letterpairs';
 import { CORNER_PROBLEMS, EDGE_PROBLEMS, type StickerProblem } from '../data/stickers';
 import { db, toggleStar } from '../db/db';
@@ -21,6 +22,74 @@ const BUFFER: Record<Kind, string> = {
   edge: 'バッファは 白・赤（い・ら）',
   corner: 'バッファは 白・青・オレンジ（あ・ち・ま）',
 };
+
+/** エッジの交換手順とパリティ解消手順の表 */
+function EdgeAlgTables() {
+  return (
+    <>
+      <section className="alg-section">
+        <h3>エッジ交換手順</h3>
+        <table className="alg-table">
+          <thead>
+            <tr>
+              <th>交換</th>
+              <th>手順</th>
+              <th>回転記号</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.values(EDGE_SWAPS).map((a) => (
+              <tr key={a.short}>
+                <td className="nowrap">{a.swap}</td>
+                <td>
+                  {a.name}({a.short})
+                </td>
+                <td className="moves">{a.moves}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <section className="alg-section">
+        <h3>パリティ解消手順</h3>
+        <table className="alg-table">
+          <thead>
+            <tr>
+              <th>手順</th>
+              <th>回転記号</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                {PARITY.name}({PARITY.short})
+              </td>
+              <td className="moves">{PARITY.moves}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </>
+  );
+}
+
+/** カードの説明。エッジはセットアップと交換、コーナーは色 */
+function CardDesc({ kind, p }: { kind: Kind; p: StickerProblem }) {
+  const m = kind === 'edge' ? EDGE_SETUPS[p.answer] : undefined;
+  if (!m)
+    return (
+      <span className="colors">
+        {p.colors.join('・')} の {p.target}
+      </span>
+    );
+  return (
+    <span className="colors">
+      セットアップ：{m.setup || '-'}
+      <br />
+      交換：{EDGE_SWAPS[m.swap].name}
+    </span>
+  );
+}
 
 /** 一覧では、問われている面が上に来る向きで描く */
 function topLayout(p: StickerProblem): PieceLayout {
@@ -63,14 +132,13 @@ function SchemeTab() {
       />
       <CubeNet kind={kind} buffer={buffer} />
       <p className="note">点線のマスはバッファ</p>
+      {kind === 'edge' && <EdgeAlgTables />}
       <div className="manual-grid">
         {problems.map((p) => (
           <button key={p.answer} className="manual-card" onClick={() => setOpen(p)}>
             <Piece layout={topLayout(p)} />
             <span className="kana-big">{p.answer}</span>
-            <span className="colors">
-              {p.colors.join('・')} の {p.target}
-            </span>
+            <CardDesc kind={kind} p={p} />
           </button>
         ))}
       </div>
@@ -84,9 +152,22 @@ function SchemeTab() {
         <Modal title={`「${open.answer}」の面`} onClose={() => setOpen(null)}>
           <div className="modal-body">
             <Piece layout={topLayout(open)} />
-            <p className="lp-word">
-              {open.colors.join('・')} の {open.target} → {open.answer}
-            </p>
+            {kind === 'edge' && EDGE_SETUPS[open.answer] ? (
+              <dl className="setup-detail">
+                <dt>セットアップ</dt>
+                <dd>{EDGE_SETUPS[open.answer].setup || '-'}</dd>
+                <dt>交換</dt>
+                <dd>
+                  {EDGE_SWAPS[EDGE_SETUPS[open.answer].swap].name}
+                  <br />
+                  <span className="moves">{EDGE_SWAPS[EDGE_SETUPS[open.answer].swap].moves}</span>
+                </dd>
+              </dl>
+            ) : (
+              <p className="lp-word">
+                {open.colors.join('・')} の {open.target} → {open.answer}
+              </p>
+            )}
             <p className="note">
               同じパーツの他の面：
               {(kind === 'edge' ? EDGE_PROBLEMS : CORNER_PROBLEMS)

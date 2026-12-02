@@ -590,6 +590,54 @@ input[type='number'] {
 .net-cell.buffer {
   border: 2px dashed rgba(0, 0, 0, 0.55);
 }
+/* マニュアル：手順の表 */
+.alg-section {
+  margin: 14px 0;
+}
+.alg-section h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+.alg-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  font-size: 0.78rem;
+}
+.alg-table th,
+.alg-table td {
+  border: 1px solid var(--line);
+  padding: 5px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+.alg-table th {
+  background: var(--surface-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.alg-table .nowrap {
+  white-space: nowrap;
+}
+.moves {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+.setup-detail {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 12px 0;
+  text-align: left;
+}
+.setup-detail dt {
+  color: var(--ink-soft);
+}
+.setup-detail dd {
+  margin: 0;
+  font-weight: 600;
+}
 .manual-card {
   background: var(--surface);
   border: 1.5px solid var(--line);

@@ -14,3 +14,10 @@ describe('展開図と stickers.ts', () => {
     });
   }
 });
+
+describe('エッジのセットアップ表', () => {
+  it('バッファ以外の全エッジにセットアップと交換がある', async () => {
+    const { EDGE_SETUPS } = await import('../data/edgeMethod');
+    expect(Object.keys(EDGE_SETUPS).sort()).toEqual(EDGE_PROBLEMS.map((p) => p.answer).sort());
+  });
+});
